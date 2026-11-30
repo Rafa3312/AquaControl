@@ -128,6 +128,19 @@ function buildMessage(event, zoneName) {
         body: 'Los riegos se ejecutan según la programación y la humedad. Revisa el sensor de lluvia.',
         severity: 'error',
       };
+    // offline y online los genera el servidor (latidos del programador, Sprint 9)
+    case 'offline':
+      return {
+        title: 'Programador sin conexión',
+        body: 'Dejó de reportarse hace más de 10 min. Los riegos programados siguen ejecutándose con su reloj interno. Revisa el Wi-Fi y la alimentación.',
+        severity: 'error',
+      };
+    case 'online':
+      return {
+        title: 'Programador reconectado',
+        body: 'Volvió la conexión. Se sincronizan los registros guardados mientras estuvo sin Internet.',
+        severity: 'info',
+      };
     case 'sensor':
       return {
         title: `Sensor de humedad sin lectura · ${name}`,
