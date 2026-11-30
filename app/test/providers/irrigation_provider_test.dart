@@ -1,37 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:irrigation_app/providers/device_provider.dart';
 import 'package:irrigation_app/providers/irrigation_provider.dart';
-
-/// DeviceProvider falso: no usa red ni Firebase y guarda los comandos que
-/// recibe, para revisar qué zona se mandó al ESP32.
-class FakeDevice extends ChangeNotifier implements DeviceProvider {
-  Map<String, dynamic>? status;
-  bool commandsOk = true;
-  bool connected = true;
-  final List<String> commands = [];
-
-  @override
-  bool get isConnected => connected;
-
-  @override
-  Future<Map<String, dynamic>?> getStatus() async => status;
-
-  @override
-  Future<bool> turnOn({int zone = 1, int durationMinutes = 0}) async {
-    commands.add('on:$zone:$durationMinutes');
-    return commandsOk;
-  }
-
-  @override
-  Future<bool> turnOff({int? zone}) async {
-    commands.add('off:${zone ?? 'todas'}');
-    return commandsOk;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../support/fake_device.dart';
 
 /// Pruebas del control de riego por zona (Sprint 5, HU-7) con patrón AAA.
 void main() {
@@ -274,7 +244,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     // Assert
-    expect(device.commands, ['on:2:1']);
+    expect(device.commands, ['on:2:1', 'off:2']); // al cumplirse el tiempo también se apaga el ESP32
     expect(irrigation.zone(2).isActive, isFalse);
   });
 
@@ -287,7 +257,7 @@ void main() {
     await irrigation.turnOnTest(seconds: 90);
 
     // Assert: 90 s se redondean a 2 minutos
-    expect(device.commands, ['on:1:2']);
+    expect(device.commands, ['on:1:2:s90']);
     expect(irrigation.status, IrrigationStatus.error);
   });
 }

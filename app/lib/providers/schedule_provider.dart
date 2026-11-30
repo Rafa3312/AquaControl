@@ -47,7 +47,15 @@ class ScheduleProvider extends ChangeNotifier {
     );
   }
 
+  /// Agrega una programación. Una programación nueva queda **activa**: antes
+  /// se creaba apagada y no regaba hasta encender su interruptor en la lista,
+  /// así que un riego programado a las 3:45 nunca se disparaba. Como solo puede
+  /// haber una activa por zona, la anterior de esa zona se desactiva.
   Future<void> addSchedule(Schedule schedule) async {
+    for (final s in _schedules) {
+      if (s.zone == schedule.zone) s.isActive = false;
+    }
+    schedule.isActive = true;
     _schedules.insert(0, schedule);
     await _save();
     notifyListeners();

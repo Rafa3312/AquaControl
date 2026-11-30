@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../utils/device_clock.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -388,8 +389,17 @@ class DeviceProvider extends ChangeNotifier {
   }
 
   /// Enciende una zona (1..Zones.count).
-  Future<bool> turnOn({int zone = 1, int durationMinutes = 0}) async {
-    final res = await _post('/on', {'zone': zone, 'duration': durationMinutes});
+  /// [durationSeconds] > 0 pide una prueba corta (firmware v3.6 o mayor).
+  Future<bool> turnOn({
+    int zone = 1,
+    int durationMinutes = 0,
+    int durationSeconds = 0,
+  }) async {
+    final res = await _post('/on', {
+      'zone': zone,
+      'duration': durationMinutes,
+      if (durationSeconds > 0) 'seconds': durationSeconds,
+    });
     if (res != null && res['ok'] == true) {
       _valveOpen = true;
       notifyListeners();
@@ -407,6 +417,13 @@ class DeviceProvider extends ChangeNotifier {
       return true;
     }
     return false;
+  }
+
+  /// Pone en hora el reloj del programador con la hora local del teléfono
+  /// (no depende de Internet). Requiere firmware v3.6 o mayor.
+  Future<bool> syncClock(DateTime phoneLocal) async {
+    final res = await _post('/sync-time', {'local': DeviceClock.format(phoneLocal)});
+    return res != null && res['ok'] == true;
   }
 
   /// Empuja todas las programaciones al ESP32 (replace total)

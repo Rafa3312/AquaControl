@@ -104,6 +104,11 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
         zone: _zone,
       );
       await provider.addSchedule(s);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Programación creada y activa. Las demás de esa zona quedaron apagadas.'),
+        ));
+      }
     }
 
     if (mounted) Navigator.pop(context);

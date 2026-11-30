@@ -72,15 +72,27 @@ class DeviceApiClient {
   }
 
   /// POST /on — enciende el riego de una zona. [durationMinutes] = 0
-  /// significa sin apagado automático.
-  Future<Map<String, dynamic>> turnOn({int zone = 1, int durationMinutes = 0}) {
+  /// significa sin apagado automático. [durationSeconds] (firmware v3.6 o
+  /// mayor) permite pruebas cortas, como 10 s, y manda sobre los minutos.
+  Future<Map<String, dynamic>> turnOn({
+    int zone = 1,
+    int durationMinutes = 0,
+    int durationSeconds = 0,
+  }) {
     _checkZone(zone);
     if (durationMinutes < 0 || durationMinutes > maxManualMinutes) {
       throw RangeError.range(
           durationMinutes, 0, maxManualMinutes, 'durationMinutes');
     }
-    return _send('POST', '/on',
-        body: {'zone': zone, 'duration': durationMinutes});
+    if (durationSeconds < 0 || durationSeconds > maxManualMinutes * 60) {
+      throw RangeError.range(
+          durationSeconds, 0, maxManualMinutes * 60, 'durationSeconds');
+    }
+    return _send('POST', '/on', body: {
+      'zone': zone,
+      'duration': durationMinutes,
+      if (durationSeconds > 0) 'seconds': durationSeconds,
+    });
   }
 
   /// POST /off — apaga una zona. Sin [zone] apaga todas.

@@ -10,6 +10,7 @@ import 'providers/history_provider.dart';
 import 'providers/irrigation_provider.dart';
 import 'providers/notification_provider.dart';
 import 'providers/schedule_provider.dart';
+import 'providers/schedule_syncer.dart';
 import 'providers/scheduler_service.dart';
 import 'providers/smart_irrigation_provider.dart';
 import 'providers/zone_provider.dart';
@@ -54,6 +55,7 @@ class _AquaControlAppState extends State<AquaControlApp>
   final _scheduleProvider   = ScheduleProvider();
   final _scheduler          = SchedulerService();
   final _smartProvider      = SmartIrrigationProvider();
+  late final _syncer = ScheduleSyncer(_deviceProvider, _scheduleProvider);
   final _messengerKey       = GlobalKey<ScaffoldMessengerState>();
 
   @override
@@ -68,7 +70,7 @@ class _AquaControlAppState extends State<AquaControlApp>
     // Cuando ScheduleProvider termine de cargar, arrancar scheduler
     // y empujar las programaciones al ESP32
     _scheduleProvider.addListener(_onSchedulesReady);
-    _scheduleProvider.addListener(_syncSchedulesToDevice);
+    _syncer.start();
 
     // Avisos con la app abierta: Android no los muestra solo, así que
     // se presentan como un mensaje en pantalla.
@@ -91,31 +93,6 @@ class _AquaControlAppState extends State<AquaControlApp>
     }
   }
 
-  // Cada vez que cambian las programaciones, sincronizar al ESP32
-  void _syncSchedulesToDevice() {
-    if (_scheduleProvider.loading) return;
-    if (!_deviceProvider.isConnected) return;
-
-    final list = _scheduleProvider.schedules.map((s) => {
-      'id':          s.id,
-      'active':      s.isActive,
-      'days':        _daysToBitmask(s.days),
-      'startHour':   s.startHour,
-      'startMinute': s.startMinute,
-      'duration':    s.durationMinutes,
-      'zone':        s.zone,
-    }).toList();
-
-    _deviceProvider.syncSchedules(list);
-  }
-
-  // Convierte [0,2,4] (Lun, Mié, Vie) a bitmask 0b00010101 = 21
-  int _daysToBitmask(List<int> days) {
-    int mask = 0;
-    for (final d in days) { mask |= (1 << d); }
-    return mask;
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
@@ -129,7 +106,7 @@ class _AquaControlAppState extends State<AquaControlApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scheduler.dispose();
-    _scheduleProvider.removeListener(_syncSchedulesToDevice);
+    _syncer.dispose();
     super.dispose();
   }
 
