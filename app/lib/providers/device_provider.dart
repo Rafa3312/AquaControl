@@ -29,6 +29,7 @@ class DeviceProvider extends ChangeNotifier {
   String?  _deviceIp;
   String?  _deviceToken;
   String?  _deviceId;      // nombre/hostname del ESP32
+  String?  _controlUid;    // dueño del programador cuando esta cuenta es invitada (Sprint 10)
   bool     _valveOpen   = false;
   String?  _lastError;
   bool     _checking    = false;
@@ -36,6 +37,9 @@ class DeviceProvider extends ChangeNotifier {
   DeviceConnectionState get connState   => _connState;
   bool   get isConnected  => _connState == DeviceConnectionState.paired;
   bool   get valveOpen    => _valveOpen;
+
+  /// Esta cuenta controla el programador de otra persona (acceso compartido).
+  bool   get isGuest      => _controlUid != null;
   String get deviceIp     => _deviceIp ?? '';
   String get deviceId     => _deviceId ?? '';
   String? get lastError   => _lastError;
@@ -57,6 +61,7 @@ class DeviceProvider extends ChangeNotifier {
       _deviceToken = null;
       _deviceIp    = null;
       _deviceId    = null;
+      _controlUid  = null;
       _setState(DeviceConnectionState.disconnected);
       return;
     }
@@ -315,13 +320,51 @@ class DeviceProvider extends ChangeNotifier {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    _deviceToken = await _secure.read(key: 'device_token_${user.uid}');
-    _deviceIp    = await _secure.read(key: 'device_ip_${user.uid}');
+    // Un invitado usa el token del dueño (devices/{dueño}, que las reglas solo
+    // le dejan leer mientras su acceso esté activo)
+    final uid = _controlUid ?? user.uid;
+    _deviceToken = await _secure.read(key: 'device_token_$uid');
+    _deviceIp    = await _secure.read(key: 'device_ip_$uid');
 
     if (_deviceToken == null) {
       // Intentar recuperar de Firestore
-      await _fetchTokenFromFirestore(user.uid);
+      await _fetchTokenFromFirestore(uid);
     }
+  }
+
+  /// Controla el programador de [ownerUid] (acceso compartido) o, con null,
+  /// el propio. Vuelve a buscar el token y a conectarse.
+  Future<void> setControlUid(String? ownerUid) async {
+    final own = _auth.currentUser?.uid;
+    _controlUid = (ownerUid == null || ownerUid == own) ? null : ownerUid;
+    _deviceToken = null;
+    _deviceIp = null;
+    _setState(DeviceConnectionState.disconnected);
+    await _loadLocalToken();
+    if (_deviceToken != null && _deviceIp != null) await _tryConnect(_deviceIp!);
+  }
+
+  /// Cambia la clave local del programador (el dueño, al revocar un acceso):
+  /// el token anterior, que el invitado tenía guardado, deja de funcionar.
+  /// Requiere conexión Wi-Fi con el programador. Devuelve true si se cambió.
+  Future<bool> rotateToken() async {
+    final user = _auth.currentUser;
+    if (user == null || isGuest || _deviceToken == null) return false;
+    final newToken = const Uuid().v4();
+    final res = await _post('/rotate-token', {'token': newToken});
+    if (res == null || res['ok'] != true) return false;
+
+    _deviceToken = newToken;
+    await _secure.write(key: 'device_token_${user.uid}', value: newToken);
+    try {
+      await _firestore.collection('devices').doc(user.uid).set({
+        'uid': user.uid,
+        'token': newToken,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[Device] No se pudo guardar la clave nueva en la cuenta: $e');
+    }
+    return true;
   }
 
   Future<void> _fetchTokenFromFirestore(String uid) async {

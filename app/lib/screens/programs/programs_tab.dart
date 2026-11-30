@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
 import '../../models/schedule.dart';
+import '../../providers/access_provider.dart';
 import '../../providers/schedule_provider.dart';
 import '../../providers/zone_provider.dart';
 import 'add_edit_schedule_screen.dart';
@@ -60,7 +61,9 @@ class ProgramsTab extends StatelessWidget {
                         schedule: s,
                         onEdit: () => _openAddEdit(context, s),
                         onDelete: () => _confirmDelete(context, s),
-                        onToggle: () => sched.toggleActive(s.id),
+                        onToggle: () {
+                          if (!_blockedForGuest(context)) sched.toggleActive(s.id);
+                        },
                       ),
                     );
                   },
@@ -83,7 +86,18 @@ class ProgramsTab extends StatelessWidget {
     );
   }
 
+  /// Un invitado solo controla el programador: no cambia las programaciones del
+  /// dueño (si lo hiciera, sus cambios reemplazarían las del programador).
+  bool _blockedForGuest(BuildContext ctx) {
+    if (!ctx.read<AccessProvider>().isGuest) return false;
+    ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+      content: Text('Solo el dueño puede cambiar las programaciones.'),
+    ));
+    return true;
+  }
+
   void _openAddEdit(BuildContext ctx, Schedule? existing) {
+    if (_blockedForGuest(ctx)) return;
     Navigator.of(ctx).push(
       MaterialPageRoute(
         builder: (_) => AddEditScheduleScreen(existing: existing),
@@ -92,6 +106,7 @@ class ProgramsTab extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext ctx, Schedule s) async {
+    if (_blockedForGuest(ctx)) return;
     final ok = await showDialog<bool>(
       context: ctx,
       builder: (_) => AlertDialog(

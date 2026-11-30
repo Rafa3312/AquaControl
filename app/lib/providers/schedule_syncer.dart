@@ -10,7 +10,12 @@ import 'schedule_provider.dart';
 /// se reintenta al reconectar y cada [retryDelay] hasta que el ESP32 responde.
 class ScheduleSyncer {
   ScheduleSyncer(this._device, this._schedules,
-      {this.retryDelay = const Duration(seconds: 15)});
+      {this.retryDelay = const Duration(seconds: 15), bool Function()? canSync})
+      : _canSync = canSync ?? (() => true);
+
+  /// Falso cuando esta cuenta es invitada: un invitado solo controla el
+  /// programador y NO empuja sus programaciones (borraría las del dueño).
+  final bool Function() _canSync;
 
   final DeviceProvider _device;
   final ScheduleProvider _schedules;
@@ -62,6 +67,7 @@ class ScheduleSyncer {
   /// quedó al día.
   Future<bool> sync() async {
     if (_sending) return false;
+    if (!_canSync()) return true;
     if (_schedules.loading || !_device.isConnected) return !pending;
     if (!pending) return true;
 
