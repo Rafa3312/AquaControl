@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  AquaControl – Firmware ESP32  v3.5  (Multizona + Avisos + Humedad + Lluvia + Historial)
+ *  AquaControl – Firmware ESP32  v3.6  (Multizona + Avisos + Humedad + Lluvia + Historial)
  * ============================================================
  *
  *  Hardware:
@@ -39,9 +39,10 @@
 #include "smart_irrigation.h"   // incluye moisture.h
 #include "rain.h"               // sensor de lluvia (y rain_logic.h)
 #include "history_log.h"        // registro de riegos (Sprint 8)
+#include "schedule_logic.h"      // cuándo dispara una programación
 
 // ─── Configuración ───────────────────────────────────────────────────────────
-#define FW_VERSION         "3.5"
+#define FW_VERSION         "3.6"
 #define MDNS_NAME          "aquacontrol"
 #define SDA_PIN            21
 #define SCL_PIN            22
@@ -65,6 +66,9 @@ const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
 // true solo si cada zona tiene sensor de retroalimentación conectado;
 // sin sensor, las entradas quedan flotando y se detectarían fallas falsas.
 #define FAULT_DETECTION    false
+// false si NO hay sensor de lluvia conectado: una entrada analógica sin sensor
+// flota y puede leer "mojado", y entonces todos los riegos se pospondrían.
+#define RAIN_SENSOR_ENABLED true
 #define FAULT_CHECK_MS     4000          // tiempo para que la válvula responda
 #define MAX_MANUAL_MIN     120           // riego manual máximo (min)
 #define MAX_SCHEDULE_MIN   120           // duración máxima de una programación (min)
@@ -253,7 +257,7 @@ void   loadSchedules();
 
 // ── Riego ─────────────────────────────────────────────────────────────────────
 bool validZone(int zone);
-void encenderZona(uint8_t z, bool manual, uint16_t minutes);
+void encenderZona(uint8_t z, bool manual, uint16_t minutes, uint32_t seconds = 0);
 void apagarZona(uint8_t z, bool notify);
 void apagarTodas(bool notify);
 bool anyZoneActive();
@@ -315,7 +319,7 @@ void setup() {
   loadSmart();
   loadHistory();
   readMoisture(true);
-  rainFilter.valid = true;   // se corrige con la primera lectura real
+  rainFilter.valid = RAIN_SENSOR_ENABLED;   // se corrige con la primera lectura real
 
   Wire.begin(SDA_PIN, SCL_PIN);
   if (!rtc.begin()) {
@@ -474,14 +478,16 @@ void setup() {
       if (server.hasArg("plain") && deserializeJson(doc, server.arg("plain"))) { sendError(400,"JSON invalido"); return; }
       int zone = doc["zone"]|1;
       int dur  = doc["duration"]|0;
+      int secs = doc["seconds"]|0;   // pruebas cortas (p. ej. 10 s); manda sobre duration
       if (!validZone(zone)) { sendError(400,"Zona invalida"); return; }
       if (dur < 0 || dur > MAX_MANUAL_MIN) { sendError(400,"Duracion invalida"); return; }
+      if (secs < 0 || secs > MAX_MANUAL_MIN*60) { sendError(400,"Segundos invalidos"); return; }
       uint8_t z = zone - 1;
       if (zones[z].active) {
         JsonDocument r; r["ok"]=false; r["zone"]=zone; r["valve"]=true; r["message"]="Ya encendido"; sendJson(200,r); return;
       }
-      encenderZona(z, true, dur);
-      JsonDocument r; r["ok"]=true; r["zone"]=zone; r["valve"]=true; r["duration"]=dur; sendJson(200,r);
+      encenderZona(z, true, dur, secs);
+      JsonDocument r; r["ok"]=true; r["zone"]=zone; r["valve"]=true; r["duration"]=dur; r["seconds"]=secs; sendJson(200,r);
     });
 
     // Body: {"zone": 1..ZONE_COUNT}. Sin zona apaga todas (compatibilidad v1).
@@ -638,9 +644,22 @@ void setup() {
       delay(800); ESP.restart();
     });
 
+    // Sin cuerpo: sincroniza por NTP. Con {"local":"AAAA-MM-DDTHH:MM:SS"}: pone la
+    // hora local del teléfono (sirve sin Internet y no bloquea esperando al NTP).
     server.on("/sync-time", HTTP_POST, []() {
       if (!checkToken()) return;
-      syncNTP();
+      JsonDocument body;
+      if (server.hasArg("plain") && !deserializeJson(body, server.arg("plain")) && body["local"].is<const char*>()) {
+        int Y,M,D,h,m,sec;
+        if (sscanf(body["local"].as<const char*>(),"%d-%d-%dT%d:%d:%d",&Y,&M,&D,&h,&m,&sec)!=6 ||
+            Y<2020||Y>2099||M<1||M>12||D<1||D>31||h<0||h>23||m<0||m>59||sec<0||sec>59) {
+          sendError(400,"Hora invalida"); return;
+        }
+        rtc.adjust(DateTime(Y,M,D,h,m,sec));
+        Serial.printf("[RTC] Hora puesta desde la app: %02d/%02d/%04d %02d:%02d:%02d\n",D,M,Y,h,m,sec);
+      } else {
+        syncNTP();
+      }
       DateTime now=rtc.now(); char buf[24];
       snprintf(buf,sizeof(buf),"%04d-%02d-%02dT%02d:%02d:%02d",
         now.year(),now.month(),now.day(),now.hour(),now.minute(),now.second());
@@ -885,17 +904,18 @@ bool anyZoneActive() {
 }
 
 // z: índice 0-based. minutes = 0 → sin apagado automático.
-void encenderZona(uint8_t z, bool manual, uint16_t minutes) {
+void encenderZona(uint8_t z, bool manual, uint16_t minutes, uint32_t seconds) {
   ZoneState& s=zones[z];
   s.active=true; s.manual=manual; s.fault=false;
   s.histReason=HR_NONE;
-  s.timed=minutes>0;
+  uint32_t durSec=manualDurationSec(minutes,seconds);   // una prueba de 10 s dura 10 s
+  s.timed=durSec>0;
   s.startedAt=rtc.now();
-  if (s.timed) s.stopAt=s.startedAt+TimeSpan(0,0,minutes,0);
+  if (s.timed) s.stopAt=s.startedAt+TimeSpan((int32_t)durSec);
   s.onSinceMs=millis();
   digitalWrite(ZONE_PINS[z],HIGH);
   if (!PRODUCTION_MODE) Serial.printf("[Zona %d] ON (pin %d)\n",z+1,ZONE_PINS[z]);
-  queueEvent(EV_START,z+1,manual,minutes);
+  queueEvent(EV_START,z+1,manual,(uint16_t)((durSec+59)/60));
 }
 
 void apagarZona(uint8_t z, bool notify) {
@@ -933,7 +953,7 @@ void checkStop() {
 
 void checkSchedules() {
   DateTime now=rtc.now();
-  int currentMin=now.hour()*60+now.minute();
+  int nowSec=secOfDay(now.hour(),now.minute(),now.second());
   int dayBit=getDayBit(now.dayOfTheWeek());
   int32_t today=now.year()*10000L+now.month()*100+now.day();
   for (int i=0;i<scheduleCount;i++) {
@@ -943,10 +963,10 @@ void checkSchedules() {
     if (zs.active||zs.pending||zs.hold.active) continue; // riega, espera absorción o lluvia
     if (!(s.days&(1<<dayBit))) continue;
     int schedMin=s.startHour*60+s.startMinute;
-    if (abs(currentMin-schedMin)>1) continue;
+    if (!scheduleDue(nowSec,s.startHour,s.startMinute)) continue;   // nunca antes de su hora
     if (zs.lastFiredIdx==i&&zs.lastFiredMin==schedMin&&zs.lastFiredDate==today) continue;
     zs.lastFiredIdx=i; zs.lastFiredMin=schedMin; zs.lastFiredDate=today;
-    Serial.printf("[Scheduler] Programacion #%d disparada en zona %d\n",i,s.zone);
+    Serial.printf("[Scheduler] Programacion #%d disparada en zona %d (%02d:%02d:%02d)\n",i,s.zone,now.hour(),now.minute(),now.second());
     startScheduled(s.zone-1,s.durationMin);
   }
 }
@@ -1068,6 +1088,7 @@ bool rainNow() {
 
 // Lee el sensor cada RAIN_SAMPLE_MS y avisa una sola vez si deja de dar lectura.
 void readRain() {
+  if (!RAIN_SENSOR_ENABLED) return;   // sin sensor: nunca hay lluvia ni alerta
   if (millis()-rainSampleLast<RAIN_SAMPLE_MS) return;
   rainSampleLast=millis();
   bool wasValid=rainFilter.valid;
