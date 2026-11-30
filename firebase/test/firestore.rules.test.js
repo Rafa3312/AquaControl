@@ -174,13 +174,13 @@ test('sin sesión no se lee el historial', async () => {
   await assertFails(getDoc(doc(db, 'users/alicia/history/h1')));
 });
 
-test('ni el dueño puede crear, cambiar o borrar historial (solo la Cloud Function)', async () => {
+test('ni el dueño puede crear o cambiar historial (solo la Cloud Function); borrarlo sí (Mis datos)', async () => {
   const db = as('alicia');
   await assertFails(setDoc(doc(db, 'users/alicia/history/h2'), { zone: 1, outcome: 'done', seconds: 99999 }));
   await assertFails(setDoc(doc(db, 'users/alicia/history/h1'), { seconds: 1 }, { merge: true }));
-  await assertFails(deleteDoc(doc(db, 'users/alicia/history/h1')));
   await assertFails(setDoc(doc(db, 'users/alicia/dailyStats/2026-10-22'), { date: '2026-10-22' }));
-  await assertFails(deleteDoc(doc(db, 'users/alicia/dailyStats/2026-10-21')));
+  await assertSucceeds(deleteDoc(doc(db, 'users/alicia/history/h1')));
+  await assertSucceeds(deleteDoc(doc(db, 'users/alicia/dailyStats/2026-10-21')));
 });
 
 // ── Alertas de fallas y conexión (Sprint 9) ───────────────────────────────────
