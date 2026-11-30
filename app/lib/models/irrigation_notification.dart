@@ -3,7 +3,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'zone.dart';
 
 /// skip, reduce y sensor son del riego inteligente (Sprint 6, HU-10).
-enum NotificationKind { start, end, fail, skip, reduce, sensor, postpone, cancel, rainSensor }
+enum NotificationKind { start, end, fail, skip, reduce, sensor, postpone, cancel, rainSensor, offline, online }
+
+/// Severidad de una alerta (Sprint 9): crítica = atender ya · advertencia =
+/// revisar · informativa = aviso normal del riego.
+enum AlertLevel { critical, warning, info }
 
 /// Aviso de riego guardado por la Cloud Function en users/{uid}/notifications.
 class IrrigationNotification {
@@ -15,6 +19,8 @@ class IrrigationNotification {
   final String body;
   final bool manual;
   final DateTime? createdAt;
+  final AlertLevel level;
+  final bool resolved;
 
   const IrrigationNotification({
     required this.id,
@@ -25,13 +31,34 @@ class IrrigationNotification {
     required this.body,
     this.manual = false,
     this.createdAt,
+    this.level = AlertLevel.info,
+    this.resolved = false,
   });
 
   /// Falla de la válvula o del sensor de humedad: se resalta en la lista.
   bool get isFailure =>
       kind == NotificationKind.fail ||
       kind == NotificationKind.sensor ||
-      kind == NotificationKind.rainSensor;
+      kind == NotificationKind.rainSensor ||
+      kind == NotificationKind.offline;
+
+  /// Falla que sigue sin resolverse: la que resalta la lista y cuenta en el
+  /// distintivo de la campana.
+  bool get needsAttention => isFailure && !resolved;
+
+  /// Severidad por defecto de un tipo de aviso (si el documento no la trae).
+  static AlertLevel defaultLevel(NotificationKind kind) {
+    switch (kind) {
+      case NotificationKind.fail:
+      case NotificationKind.offline:
+        return AlertLevel.critical;
+      case NotificationKind.sensor:
+      case NotificationKind.rainSensor:
+        return AlertLevel.warning;
+      default:
+        return AlertLevel.info;
+    }
+  }
 
   factory IrrigationNotification.fromMap(String id, Map<String, dynamic> data) {
     final kind = switch (data['type']) {
@@ -43,6 +70,8 @@ class IrrigationNotification {
       'postpone' => NotificationKind.postpone,
       'cancel' => NotificationKind.cancel,
       'rainsensor' => NotificationKind.rainSensor,
+      'offline' => NotificationKind.offline,
+      'online' => NotificationKind.online,
       _ => NotificationKind.start,
     };
     final rawZone = data['zone'];
@@ -65,6 +94,13 @@ class IrrigationNotification {
       body: (data['body'] as String?) ?? '',
       manual: data['source'] == 'manual',
       createdAt: createdAt,
+      level: switch (data['level']) {
+        'critical' => AlertLevel.critical,
+        'warning' => AlertLevel.warning,
+        'info' => AlertLevel.info,
+        _ => defaultLevel(kind),
+      },
+      resolved: data['resolved'] == true,
     );
   }
 
@@ -88,6 +124,10 @@ class IrrigationNotification {
         return 'Riego cancelado por lluvia · $zoneName';
       case NotificationKind.rainSensor:
         return 'Sensor de lluvia sin lectura';
+      case NotificationKind.offline:
+        return 'Programador sin conexión';
+      case NotificationKind.online:
+        return 'Programador reconectado';
     }
   }
 }

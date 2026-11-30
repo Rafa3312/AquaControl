@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/irrigation_notification.dart';
 import '../../providers/notification_provider.dart';
+import 'alert_detail_screen.dart';
 import '../../theme/app_theme.dart';
 
 /// Pantalla "Notificaciones": activar avisos con consentimiento y ver el
@@ -179,16 +180,27 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.postpone => (Icons.umbrella_rounded, AppTheme.accent),
       NotificationKind.cancel => (Icons.block_rounded, AppTheme.warning),
       NotificationKind.rainSensor => (Icons.sensors_off_rounded, AppTheme.danger),
+      NotificationKind.offline => (Icons.wifi_off_rounded, AppTheme.danger),
+      NotificationKind.online => (Icons.wifi_rounded, AppTheme.success),
     };
 
-    return Container(
+    final highlight = item.needsAttention;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: item.isFailure
+          ? () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => AlertDetailScreen(notificationId: item.id)),
+              )
+          : null,
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: item.isFailure ? AppTheme.danger.withValues(alpha: 0.10) : AppTheme.bgCard,
+        color: highlight ? AppTheme.danger.withValues(alpha: 0.10) : AppTheme.bgCard,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: item.isFailure ? AppTheme.danger.withValues(alpha: 0.5) : AppTheme.divider,
+          color: highlight ? AppTheme.danger.withValues(alpha: 0.5) : AppTheme.divider,
         ),
       ),
       child: Row(
@@ -202,7 +214,7 @@ class _NotificationTile extends StatelessWidget {
               children: [
                 Text(item.title,
                     style: TextStyle(
-                        color: item.isFailure ? AppTheme.danger : AppTheme.textPrimary,
+                        color: highlight ? AppTheme.danger : AppTheme.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 14)),
                 if (item.body.isNotEmpty) ...[
@@ -212,7 +224,8 @@ class _NotificationTile extends StatelessWidget {
                 ],
                 const SizedBox(height: 6),
                 Text(
-                  '${item.manual ? 'Manual' : 'Programado'} · ${_when(item.createdAt)}',
+                  '${item.manual ? 'Manual' : 'Programado'} · ${_when(item.createdAt)}'
+                  '${item.isFailure ? (item.resolved ? ' · Resuelta' : ' · Toca para ver qué hacer') : ''}',
                   style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
                 ),
               ],
@@ -220,6 +233,7 @@ class _NotificationTile extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

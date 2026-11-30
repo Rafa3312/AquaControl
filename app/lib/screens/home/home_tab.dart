@@ -11,6 +11,7 @@ import '../../models/schedule.dart';
 import '../notifications/notifications_screen.dart';
 import '../main_screen.dart';
 import 'widgets/moisture_card.dart';
+import 'widgets/offline_banner.dart';
 import 'widgets/weather_card.dart';
 
 class HomeTab extends StatefulWidget {
@@ -179,6 +180,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
                 const SizedBox(height: 20),
 
                 // ── Humedad del suelo y riego inteligente (HU-10) ─────────────
+                const OfflineBanner(),
                 MoistureCard(zone: irr.selectedZone, zoneName: zoneName),
                 const SizedBox(height: 20),
 
