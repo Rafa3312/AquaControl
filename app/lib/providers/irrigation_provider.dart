@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/rain.dart';
 import '../models/smart_irrigation.dart';
 import '../models/zone.dart';
+import '../utils/device_clock.dart';
 import 'device_provider.dart';
 
 enum IrrigationStatus { idle, active, scheduled, error }
@@ -58,6 +59,11 @@ class IrrigationProvider extends ChangeNotifier {
   int    _selectedZone    = 1;
   double _waterUsageToday = 0;
   RainStatus? _rain;  // sensor de lluvia (Sprint 7); null con firmware anterior
+  DateTime? _lastClockSync;  // último intento de poner en hora el programador
+  DateTime Function() _now = DateTime.now;
+  // Tras apagar una zona desde la app, el sondeo ignora por unos segundos que
+  // el ESP32 aún la reporte abierta (el comando /off puede tardar en llegar).
+  final Map<int, DateTime> _ignoreOpenUntil = {};
   int    _sessionsToday   = 0;
 
   // ── Zonas ────────────────────────────────────────────────────────────────
@@ -114,11 +120,14 @@ class IrrigationProvider extends ChangeNotifier {
   Future<void> syncStatus() async {
     final espStatus = await _device?.getStatus();
     if (espStatus == null) return;
+    _syncClock(espStatus['rtc']);
 
     var changed = false;
     for (final zs in ZoneStatus.listFromStatus(espStatus)) {
       final z = _zones[zs.id]!;
-      if (zs.valveOpen && !z.isActive) {
+      final ignoreUntil = _ignoreOpenUntil[zs.id];
+      final ignoreOpen = ignoreUntil != null && _now().isBefore(ignoreUntil);
+      if (zs.valveOpen && !z.isActive && !ignoreOpen) {
         // El ESP está regando pero la app no lo sabía → actualizar
         z.status         = IrrigationStatus.active;
         z.manualOverride = zs.manual;
@@ -155,6 +164,22 @@ class IrrigationProvider extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// Si el reloj del programador difiere del teléfono por más de 20 s, lo pone
+  /// en hora (máximo un intento por minuto). Un reloj desfasado hace que los
+  /// riegos programados lleguen a otra hora que la que ve el usuario.
+  void _syncClock(Object? deviceRtc) {
+    final now = _now();
+    if (!DeviceClock.needsSync(deviceRtc, now)) return;
+    final last = _lastClockSync;
+    if (last != null && now.difference(last) < const Duration(minutes: 1)) return;
+    _lastClockSync = now;
+    _device?.syncClock(now);
+  }
+
+  /// Para las pruebas: reloj del teléfono simulado.
+  @visibleForTesting
+  void setClock(DateTime Function() clock) => _now = clock;
+
   // ── Encender manual ──────────────────────────────────────────────────────
   Future<void> turnOn({int? zone}) async {
     final z = _zones[zone ?? _selectedZone]!;
@@ -188,9 +213,15 @@ class IrrigationProvider extends ChangeNotifier {
     z.startTime      = DateTime.now();
     notifyListeners();
 
-    // Enviar duración en minutos (redondeado hacia arriba, mínimo 1)
+    // El firmware viejo solo entiende minutos (redondeados hacia arriba, mínimo 1);
+    // el v3.6 o mayor respeta los segundos exactos (una prueba de 10 s dura 10 s).
     final durationMin = (seconds / 60).ceil().clamp(1, 120);
-    final ok = await _device?.turnOn(zone: z.id, durationMinutes: durationMin) ?? false;
+    final ok = await _device?.turnOn(
+          zone: z.id,
+          durationMinutes: durationMin,
+          durationSeconds: seconds,
+        ) ??
+        false;
     if (!ok) {
       z.status    = IrrigationStatus.error;
       z.startTime = null;
@@ -198,11 +229,15 @@ class IrrigationProvider extends ChangeNotifier {
       return;
     }
 
-    // Timer local para mostrar que terminó en la UI
-    Timer(Duration(seconds: seconds), () {
+    // Al cumplirse el tiempo se APAGA la zona en el ESP32. Antes solo se
+    // marcaba como terminada en pantalla: el ESP32 seguía regando y el
+    // siguiente sondeo la volvía a marcar activa con el contador en 0.
+    Timer(Duration(seconds: seconds), () async {
       if (z.isActive && z.manualOverride) {
         _finishSession(z);
+        _ignoreOpenUntil[z.id] = _now().add(const Duration(seconds: 6));
         notifyListeners();
+        await _device?.turnOff(zone: z.id);
       }
     });
   }
@@ -212,6 +247,7 @@ class IrrigationProvider extends ChangeNotifier {
     final z = _zones[zone ?? _selectedZone]!;
     if (!z.isActive) return;
     _finishSession(z);
+    _ignoreOpenUntil[z.id] = _now().add(const Duration(seconds: 6));
     notifyListeners();
     await _device?.turnOff(zone: z.id);
   }

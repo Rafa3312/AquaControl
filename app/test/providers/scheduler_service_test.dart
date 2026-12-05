@@ -44,18 +44,30 @@ void main() {
   });
 
   group('ScheduleProvider por zona', () {
+    test('una programación nueva queda activa y apaga la anterior de su zona', () async {
+      // Arrange / Act: antes se creaba apagada y nunca regaba (riego de las 3:45 que no llegaba)
+      await schedules.addSchedule(riego('a', zone: 1));
+      await schedules.addSchedule(riego('b', zone: 1));
+      await schedules.addSchedule(riego('c', zone: 2));
+
+      // Assert: una activa por zona; la de otra zona no se toca
+      expect(schedules.activeScheduleFor(1)?.id, 'b');
+      expect(schedules.activeScheduleFor(2)?.id, 'c');
+      expect(schedules.schedulesFor(1).where((s) => s.isActive), hasLength(1));
+    });
+
     test('activar una programación desactiva solo las de su misma zona', () async {
       // Arrange
-      await schedules.addSchedule(riego('a', zone: 1, active: true));
-      await schedules.addSchedule(riego('b', zone: 1));
-      await schedules.addSchedule(riego('c', zone: 2, active: true));
+      await schedules.addSchedule(riego('a', zone: 1));
+      await schedules.addSchedule(riego('b', zone: 1)); // 'b' queda activa
+      await schedules.addSchedule(riego('c', zone: 2));
 
       // Act
-      await schedules.toggleActive('b');
+      await schedules.toggleActive('a');
       await schedules.toggleActive('no-existe');
 
       // Assert
-      expect(schedules.activeScheduleFor(1)?.id, 'b');
+      expect(schedules.activeScheduleFor(1)?.id, 'a');
       expect(schedules.activeScheduleFor(2)?.id, 'c');
       expect(schedules.schedulesFor(1), hasLength(2));
     });
