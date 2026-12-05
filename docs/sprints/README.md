@@ -53,8 +53,8 @@ documento de cada sprint cuando lo cierres.
 | 6 | Riego por humedad del suelo | #10 sensor de humedad | Terminado | [sprint-06](sprint-06.md) |
 | 7 | Riego por condiciones climáticas | #11 sensor de lluvia | Terminado | [sprint-07](sprint-07.md) |
 | 8 | Historial y estadísticas | #14 historial, #16 consumo de agua | Terminado | [sprint-08](sprint-08.md) |
-| 9 | Confiabilidad ante fallas | #12 alertas de fallas, #13 modo offline | En curso | [sprint-09](sprint-09.md) |
-| 10 | Uso compartido y cuenta | #15 preferencias, #17 compartir acceso, #19 respaldo | Pendiente | — |
+| 9 | Confiabilidad ante fallas | #12 alertas de fallas, #13 modo offline | Terminado | [sprint-09](sprint-09.md) |
+| 10 | Uso compartido y cuenta | #15 preferencias, #17 compartir acceso, #19 respaldo | En curso | [sprint-10](sprint-10.md) |
 | 11 | Experiencia de usuario | #18 onboarding, pruebas de usabilidad | Pendiente | — |
 | 12 | Estabilización y entrega (RC) | Integración, regresión, UAT, manual | Pendiente | — |
 

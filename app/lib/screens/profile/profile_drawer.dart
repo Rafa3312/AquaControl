@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../l10n/tr.dart';
+import '../settings/settings_screen.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
@@ -221,6 +223,16 @@ class _ProfileDrawerState extends State<ProfileDrawer> {
                 children: [
                   // Mis datos
                   _SectionLabel('MI CUENTA'),
+                  _DrawerTile(
+                    icon: Icons.settings_rounded,
+                    label: context.tr('settings.title'),
+                    subtitle: context.tr('settings.sharingHelp'),
+                    onTap: () {
+                      Navigator.of(context).pop(); // Cerrar drawer
+                      Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                    },
+                  ),
                   _DrawerTile(
                     icon: Icons.person_outline_rounded,
                     label: 'Mis datos',

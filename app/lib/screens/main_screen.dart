@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../l10n/tr.dart';
 import '../providers/auth_provider.dart';
 import 'home/home_tab.dart';
 import 'programs/programs_tab.dart';
@@ -111,7 +112,7 @@ class _BottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.water_drop_outlined,
                 activeIcon: Icons.water_drop_rounded,
-                label: 'Inicio',
+                label: context.tr('nav.home'),
                 index: 0,
                 currentIndex: currentIndex,
                 onTap: onTap,
@@ -119,7 +120,7 @@ class _BottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.grid_view_outlined,
                 activeIcon: Icons.grid_view_rounded,
-                label: 'Zonas',
+                label: context.tr('nav.zones'),
                 index: 1,
                 currentIndex: currentIndex,
                 onTap: onTap,
@@ -127,7 +128,7 @@ class _BottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.calendar_month_outlined,
                 activeIcon: Icons.calendar_month_rounded,
-                label: 'Programas',
+                label: context.tr('nav.programs'),
                 index: 2,
                 currentIndex: currentIndex,
                 onTap: onTap,
@@ -135,7 +136,7 @@ class _BottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.bar_chart_outlined,
                 activeIcon: Icons.bar_chart_rounded,
-                label: 'Reportes',
+                label: context.tr('nav.reports'),
                 index: 3,
                 currentIndex: currentIndex,
                 onTap: onTap,

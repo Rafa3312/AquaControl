@@ -27,6 +27,17 @@ firebase/
    `users/{uid}/notifications` y, si el usuario dio su consentimiento, envía el push
    a sus tokens en `users/{uid}/fcmTokens`.
 
+## Acceso compartido y respaldos (Sprint 10)
+
+- `users/{dueño}/shares/{correo}`: invitación (`pending` → `active`). El invitado necesita el
+  **correo verificado** para aceptar; con acceso activo lee `devices/{dueño}` (el token del
+  programador) y nada más de la cuenta. Al revocar, el dueño borra el documento y cambia la
+  clave local del programador (`POST /rotate-token`).
+- `users/{uid}/backups/{id}`: respaldos de programaciones, zonas y preferencias (los últimos 5;
+  se crean y se borran, no se editan).
+- Para "Mis datos", el dueño puede **borrar** (no crear ni editar) su historial, resúmenes,
+  estado de conexión y límite de alertas.
+
 ## Alertas y modo sin conexión (Sprint 9)
 
 - `deviceEvent` limita las fallas a **una alerta por tipo y zona cada 30 min**
@@ -61,7 +72,7 @@ Requieren **Node 22** y **Java 21** (el emulador de Firestore no acepta versione
 
 ```bash
 cd firebase/functions && npm install && npm test      # 27 pruebas de las Cloud Functions
-cd firebase && npm install && npm run test:rules       # 25 pruebas de reglas + 4 de integración del historial (emulador)
+cd firebase && npm install && npm run test:rules       # reglas (incl. acceso compartido) e integración de historial y alertas (emulador)
 ```
 
 En CI corren en el job `firestore-rules` de `.github/workflows/ci.yml`.

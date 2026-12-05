@@ -4,7 +4,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
+import 'providers/access_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/backup_provider.dart';
+import 'providers/preferences_provider.dart';
 import 'providers/device_provider.dart';
 import 'providers/history_provider.dart';
 import 'providers/irrigation_provider.dart';
@@ -55,7 +58,22 @@ class _AquaControlAppState extends State<AquaControlApp>
   final _scheduleProvider   = ScheduleProvider();
   final _scheduler          = SchedulerService();
   final _smartProvider      = SmartIrrigationProvider();
-  late final _syncer = ScheduleSyncer(_deviceProvider, _scheduleProvider);
+  final _prefsProvider      = PreferencesProvider();
+  late final _accessProvider = AccessProvider(
+    rotateKey: _deviceProvider.rotateToken,
+    onControlChanged: _deviceProvider.setControlUid,
+  );
+  late final _backupProvider = BackupProvider(
+    schedules: _scheduleProvider,
+    preferences: _prefsProvider,
+    pushSmart: (zone, enabled, threshold) =>
+        _deviceProvider.setSmart(zone: zone, enabled: enabled, threshold: threshold),
+  );
+  late final _syncer = ScheduleSyncer(
+    _deviceProvider,
+    _scheduleProvider,
+    canSync: () => !_accessProvider.isGuest,
+  );
   final _messengerKey       = GlobalKey<ScaffoldMessengerState>();
 
   @override
@@ -71,6 +89,8 @@ class _AquaControlAppState extends State<AquaControlApp>
     // y empujar las programaciones al ESP32
     _scheduleProvider.addListener(_onSchedulesReady);
     _syncer.start();
+    // Al dejar de ser invitado, las programaciones propias vuelven a sincronizarse
+    _accessProvider.addListener(_syncer.sync);
     _irrigationProvider.restoreFromCache();
 
     // Avisos con la app abierta: Android no los muestra solo, así que
@@ -107,6 +127,7 @@ class _AquaControlAppState extends State<AquaControlApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scheduler.dispose();
+    _accessProvider.removeListener(_syncer.sync);
     _syncer.dispose();
     super.dispose();
   }
@@ -122,6 +143,9 @@ class _AquaControlAppState extends State<AquaControlApp>
         ChangeNotifierProvider(create: (_) => ZoneProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => HistoryProvider()),
+        ChangeNotifierProvider.value(value: _prefsProvider),
+        ChangeNotifierProvider.value(value: _accessProvider),
+        ChangeNotifierProvider.value(value: _backupProvider),
         ChangeNotifierProvider.value(value: _smartProvider),
       ],
       child: MaterialApp(

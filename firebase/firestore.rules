@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de seguridad de AquaControl (Sprints 5, 6, 8 y 9).
+// Reglas de seguridad de AquaControl (Sprints 5, 6, 8, 9 y 10).
 // Principio: cada usuario solo accede a sus propios datos (mínimo privilegio)
 // y la app no es frontera de confianza: aquí se valida el formato de lo que escribe.
 service cloud.firestore {
@@ -14,13 +14,33 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Correo verificado: sin esto cualquiera podría registrarse con el correo de
+    // otra persona y aceptar la invitación que le mandaron.
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Invitado con acceso activo al programador de [owner] (Sprint 10, HU-17).
+    function isActiveGuest(owner) {
+      return verifiedEmail()
+        && exists(/databases/$(database)/documents/users/$(owner)/shares/$(myEmail()))
+        && get(/databases/$(database)/documents/users/$(owner)/shares/$(myEmail())).data.status == 'active';
+    }
+
     function hasConsent(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data.notificationsEnabled == true;
     }
 
     // Vinculación con el ESP32 (token del dispositivo)
     match /devices/{uid} {
-      allow read, delete: if isOwner(uid);
+      // El invitado lee el token del dueño mientras su acceso esté activo; al
+      // revocarlo deja de poder leerlo y, además, el dueño cambia la clave.
+      allow read: if isOwner(uid) || isActiveGuest(uid);
+      allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.token is string
@@ -32,7 +52,14 @@ service cloud.firestore {
     // de las alertas (users/{uid}/alertState) no tiene reglas: solo el servidor.
     match /deviceStatus/{uid} {
       allow read: if isOwner(uid);
-      allow write: if false;
+      allow create, update: if false;
+      allow delete: if isOwner(uid); // "Mis datos": eliminar la cuenta
+    }
+
+    // Invitaciones de acceso compartido vistas por el invitado: busca las suyas
+    // (por su correo verificado) en todas las cuentas, sin leer nada más.
+    match /{path=**}/shares/{email} {
+      allow read: if verifiedEmail() && resource.data.email == myEmail();
     }
 
     match /users/{uid} {
@@ -81,14 +108,61 @@ service cloud.firestore {
       // Cloud Function deviceHistory (Admin SDK). El dueño los lee; no puede
       // crearlos ni alterarlos, así que nadie falsea su consumo. Los registros
       // caducan a los 12 meses con la política TTL del campo expireAt.
+      // Crear y cambiar sigue siendo solo de la función; el dueño sí puede borrar
+      // (eliminar su cuenta en "Mis datos", Sprint 10).
       match /history/{recordId} {
-        allow read: if isOwner(uid);
-        allow write: if false;
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
       }
 
       match /dailyStats/{date} {
-        allow read: if isOwner(uid);
-        allow write: if false;
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+      }
+
+      // Límite de frecuencia de alertas: solo el servidor lo lee y escribe; el
+      // dueño puede borrarlo al eliminar su cuenta.
+      match /alertState/{key} {
+        allow delete: if isOwner(uid);
+      }
+
+      // Acceso compartido (Sprint 10, HU-17). El dueño invita (pendiente) y
+      // revoca; el invitado, con correo verificado, solo acepta su invitación
+      // (pendiente → activa) o la deja. El invitado únicamente controla el
+      // programador (lee devices/{dueño}); no lee nada más de la cuenta.
+      match /shares/{email} {
+        allow read: if isOwner(uid) || (verifiedEmail() && email == myEmail());
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['email', 'status', 'role', 'ownerName', 'invitedAt'])
+          && request.resource.data.email == email
+          && email == email.lower()
+          && request.resource.data.status == 'pending'
+          && request.resource.data.role == 'control'
+          && request.resource.data.email != myEmail();
+        allow update: if verifiedEmail()
+          && email == myEmail()
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt', 'guestUid'])
+          && request.resource.data.status == 'active'
+          && request.resource.data.guestUid == request.auth.uid;
+        allow delete: if isOwner(uid) || (verifiedEmail() && email == myEmail());
+      }
+
+      // Respaldos de la configuración (Sprint 10, HU-19): se crean y se borran
+      // (se guardan los últimos 5), nunca se editan.
+      match /backups/{backupId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['schemaVersion', 'createdAt', 'schedules', 'zones', 'preferences'])
+          && request.resource.data.schemaVersion is int
+          && request.resource.data.schemaVersion >= 1
+          && request.resource.data.schemaVersion <= 2
+          && request.resource.data.schedules is list
+          && request.resource.data.schedules.size() <= 10
+          && request.resource.data.zones is list
+          && request.resource.data.zones.size() <= 2
+          && request.resource.data.preferences is map;
+        allow update: if false;
       }
 
       // Avisos y alertas: solo los crea la Cloud Function (Admin SDK). El dueño

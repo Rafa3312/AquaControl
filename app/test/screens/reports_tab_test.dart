@@ -4,7 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:irrigation_app/l10n/app_strings.dart';
+import 'package:irrigation_app/models/units.dart';
 import 'package:irrigation_app/providers/history_provider.dart';
+import 'package:irrigation_app/providers/preferences_provider.dart';
 import 'package:irrigation_app/providers/zone_provider.dart';
 import 'package:irrigation_app/screens/reports/reports_tab.dart';
 import 'package:irrigation_app/theme/app_theme.dart';
@@ -18,6 +21,7 @@ void main() {
   late StreamController<String?> session;
   late HistoryProvider history;
   late ZoneProvider zones;
+  late PreferencesProvider prefs;
 
   // Miércoles 21/10/2026 a las 12:00 hora local (= 18:00 UTC)
   final now = DateTime.utc(2026, 10, 21, 18);
@@ -40,6 +44,7 @@ void main() {
         providers: [
           ChangeNotifierProvider<HistoryProvider>.value(value: history),
           ChangeNotifierProvider<ZoneProvider>.value(value: zones),
+          ChangeNotifierProvider<PreferencesProvider>.value(value: prefs),
         ],
         child: MaterialApp(theme: AppTheme.darkTheme, home: const ReportsTab()),
       ),
@@ -56,6 +61,7 @@ void main() {
     session = StreamController<String?>.broadcast();
     history = HistoryProvider(firestore: firestore, uidChanges: session.stream, clock: () => now);
     zones = ZoneProvider(firestore: firestore, uidChanges: session.stream);
+    prefs = PreferencesProvider();
   });
 
   tearDown(() async {
@@ -183,5 +189,40 @@ void main() {
 
     expect(find.textContaining('Modo demostración'), findsNothing);
     expect(history.demo, isFalse);
+  });
+
+  testWidgets('en inglés y galones la pantalla cambia de idioma y de unidad (se guarda en litros)', (tester) async {
+    await firestore.doc('users/u1/dailyStats/2026-10-21').set({
+      'date': '2026-10-21',
+      'zones': {'1': {'runs': 1, 'seconds': 600}},
+    });
+    await tester.binding.setSurfaceSize(const Size(400, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpTab(tester);
+    expect(find.text('80.0 L'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await prefs.setLanguage(AppLanguage.en);
+      await prefs.setUnits(VolumeUnit.gallons);
+    });
+    await tester.pump();
+
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Total water (est.)'), findsOneWidget);
+    expect(find.text('Adjust flow rate'), findsOneWidget);
+    expect(find.text('21.1 gal'), findsOneWidget); // 80 L = 21.1 gal
+    expect(find.text('80.0 L'), findsNothing);
+    expect(find.text('Week'), findsOneWidget);
+
+    // El caudal se captura en gal/min y se guarda en litros
+    await tester.tap(find.text('Adjust flow rate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Flow rate of each zone'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('flow-1')), '2');
+    await tester.tap(find.text('Save'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    await tester.pumpAndSettle();
+
+    expect(history.flowOf(1), closeTo(7.571, 0.001)); // 2 gal/min = 7.571 L/min
   });
 }

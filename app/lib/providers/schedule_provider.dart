@@ -61,6 +61,19 @@ class ScheduleProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reemplaza todas las programaciones (restauración de un respaldo). Se
+  /// respeta la regla de una activa por zona: si el respaldo trae varias
+  /// activas de la misma zona, solo se queda la primera.
+  Future<void> replaceAll(List<Schedule> schedules) async {
+    final seen = <int>{};
+    for (final s in schedules) {
+      if (s.isActive && !seen.add(s.zone)) s.isActive = false;
+    }
+    _schedules = List.of(schedules);
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> updateSchedule(Schedule updated) async {
     final idx = _schedules.indexWhere((s) => s.id == updated.id);
     if (idx == -1) return;

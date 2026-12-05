@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/tr.dart';
 import '../../models/irrigation_record.dart';
+import '../../models/units.dart';
 import '../../models/water_stats.dart';
 import '../../models/zone.dart';
 import '../../providers/history_provider.dart';
+import '../../providers/preferences_provider.dart';
 import '../../providers/zone_provider.dart';
 import '../../theme/app_theme.dart';
 
@@ -28,7 +31,7 @@ class ReportsTab extends StatelessWidget {
             snap: true,
             elevation: 0,
             scrolledUnderElevation: 0,
-            title: const Text('Reportes'),
+            title: Text(context.tr('reports.title')),
             actions: [
               PopupMenuButton<bool>(
                 tooltip: 'Más opciones',
@@ -119,7 +122,7 @@ class _PeriodChips extends StatelessWidget {
         children: [
           for (final p in HistoryPeriod.values)
             _Chip(
-              label: p.label,
+              label: context.tr('reports.${p.name == 'today' ? 'today' : p.name}'),
               selected: history.period == p,
               onTap: () => history.setPeriod(p),
             ),
@@ -141,7 +144,7 @@ class _ZoneChips extends StatelessWidget {
       child: Row(
         children: [
           _Chip(
-            label: 'Todas',
+            label: context.tr('reports.all'),
             selected: history.zoneFilter == null,
             onTap: () => history.setZone(null),
             small: true,
@@ -199,25 +202,26 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final prefs = context.watch<PreferencesProvider>();
     return Row(
       children: [
         _SummaryCard(
           icon: Icons.opacity_rounded,
-          label: 'Agua total (est.)',
-          value: WaterStats.formatLiters(stats.liters),
+          label: context.tr('reports.totalWater'),
+          value: prefs.volume(stats.liters),
           color: AppTheme.accent,
         ),
         const SizedBox(width: 12),
         _SummaryCard(
           icon: Icons.repeat_rounded,
-          label: 'Riegos',
+          label: context.tr('reports.runs'),
           value: '${stats.runs}',
           color: AppTheme.primary,
         ),
         const SizedBox(width: 12),
         _SummaryCard(
           icon: Icons.timer_outlined,
-          label: 'Tiempo total',
+          label: context.tr('reports.totalTime'),
           value: WaterStats.formatMinutes(stats.seconds),
           color: AppTheme.warning,
         ),
@@ -285,15 +289,15 @@ class _EstimateNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
-            'El consumo es una estimación: minutos regados × caudal de cada zona.',
+            context.tr('reports.estimate'),
             style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.4),
           ),
         ),
         TextButton(
           onPressed: history.signedIn ? () => _editFlows(context, history, names) : null,
-          child: const Text('Ajustar caudal', style: TextStyle(fontSize: 12)),
+          child: Text(context.tr('reports.adjustFlow'), style: const TextStyle(fontSize: 12)),
         ),
       ],
     );
@@ -302,17 +306,20 @@ class _EstimateNote extends StatelessWidget {
 
 Future<void> _editFlows(BuildContext context, HistoryProvider history, ZoneProvider names) async {
   final messenger = ScaffoldMessenger.of(context);
+  final unit = context.read<PreferencesProvider>().units;
   final values = await showDialog<Map<int, String>>(
     context: context,
     builder: (_) => _FlowDialog(
-      initial: {for (final z in Zones.ids) z: _fmtFlow(history.flowOf(z))},
+      initial: {for (final z in Zones.ids) z: Units.formatFlowInput(history.flowOf(z), unit)},
       names: names,
+      unit: unit,
     ),
   );
   if (values == null) return;
 
   for (final z in Zones.ids) {
-    final value = double.tryParse(values[z]!.trim().replaceAll(',', '.'));
+    // Lo escrito en galones se convierte: el caudal siempre se guarda en litros por minuto
+    final value = Units.parseFlowInput(values[z]!, unit);
     final error = await history.setFlow(z, value);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text('${names.nameOf(z)}: $error')));
@@ -326,7 +333,8 @@ Future<void> _editFlows(BuildContext context, HistoryProvider history, ZoneProvi
 class _FlowDialog extends StatefulWidget {
   final Map<int, String> initial;
   final ZoneProvider names;
-  const _FlowDialog({required this.initial, required this.names});
+  final VolumeUnit unit;
+  const _FlowDialog({required this.initial, required this.names, required this.unit});
 
   @override
   State<_FlowDialog> createState() => _FlowDialogState();
@@ -349,16 +357,16 @@ class _FlowDialogState extends State<_FlowDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.bgCard,
-      title: const Text('Caudal de cada zona'),
+      title: Text(context.tr('reports.flowTitle')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Mide cuántos litros salen en un minuto (por ejemplo con una cubeta) '
-              'para que la estimación sea más exacta. Entre 1 y 30 L/min.',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+            Text(
+              '${context.tr('reports.flowHelp', {'unit': widget.unit == VolumeUnit.gallons ? 'gal' : 'L'})} '
+              '1–30 L/min.',
+              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             for (final z in Zones.ids)
@@ -368,24 +376,22 @@ class _FlowDialogState extends State<_FlowDialog> {
                   key: ValueKey('flow-$z'),
                   controller: _controllers[z],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: widget.names.nameOf(z), suffixText: 'L/min'),
+                  decoration: InputDecoration(labelText: widget.names.nameOf(z), suffixText: Units.flowSymbol(widget.unit)),
                 ),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('reports.cancel'))),
         TextButton(
           onPressed: () => Navigator.pop(context, {for (final e in _controllers.entries) e.key: e.value.text}),
-          child: const Text('Guardar'),
+          child: Text(context.tr('reports.save')),
         ),
       ],
     );
   }
 }
-
-String _fmtFlow(double flow) => flow == flow.roundToDouble() ? flow.toStringAsFixed(0) : flow.toStringAsFixed(1);
 
 // ── Gráfica de consumo ───────────────────────────────────────────────────────
 class _ConsumptionChart extends StatelessWidget {
@@ -395,6 +401,7 @@ class _ConsumptionChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final prefs = context.watch<PreferencesProvider>();
     final bars = stats.bars;
     final maxTotal = bars.fold<double>(0, (m, b) => b.total > m ? b.total : m);
     final zones = bars.expand((b) => b.liters.keys).toSet().toList()..sort();
@@ -413,26 +420,26 @@ class _ConsumptionChart extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Consumo de agua',
+                  context.tr('reports.consumption'),
                   style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
               if (maxTotal > 0)
                 Text(
-                  'máx. ${WaterStats.formatLiters(maxTotal)}',
+                  'max ${prefs.volume(maxTotal)}',
                   style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
                 ),
             ],
           ),
           const SizedBox(height: 14),
           if (maxTotal == 0)
-            const SizedBox(
+            SizedBox(
               height: 120,
               child: Center(
                 child: Text(
-                  'Sin consumo en este periodo',
+                  context.tr('reports.noConsumption'),
                   style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
                 ),
               ),
@@ -488,7 +495,7 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: '${bar.label}: ${WaterStats.formatLiters(bar.total)}',
+      message: '${bar.label}: ${context.read<PreferencesProvider>().volume(bar.total)}',
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -549,8 +556,8 @@ class _HistoryList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Historial de riegos',
+        Text(
+          context.tr('reports.history'),
           style: TextStyle(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 14),
@@ -564,7 +571,7 @@ class _HistoryList extends StatelessWidget {
         else if (records.isEmpty)
           _Message(
             icon: Icons.history_rounded,
-            title: 'Sin registros en este periodo',
+            title: context.tr('reports.noRecords'),
             text: history.signedIn
                 ? 'Aquí aparecerá cada riego con su zona, duración, estado y motivo.'
                 : 'Inicia sesión para ver tu historial de riegos.',

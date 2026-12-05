@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  AquaControl – Firmware ESP32  v3.7  (Multizona + Avisos + Humedad + Lluvia + Historial + Confiabilidad)
+ *  AquaControl – Firmware ESP32  v3.8  (Multizona + Avisos + Humedad + Lluvia + Historial + Confiabilidad + Acceso compartido)
  * ============================================================
  *
  *  Hardware:
@@ -43,7 +43,7 @@
 #include "reliability.h"         // fallas de válvula, latido y reconexión (Sprint 9)
 
 // ─── Configuración ───────────────────────────────────────────────────────────
-#define FW_VERSION         "3.7"
+#define FW_VERSION         "3.8"
 #define MDNS_NAME          "aquacontrol"
 #define SDA_PIN            21
 #define SCL_PIN            22
@@ -609,6 +609,22 @@ void setup() {
 
     // Riego inteligente de una zona.
     // Body: {"zone": 1..ZONE_COUNT, "enabled": true|false, "threshold": 10..90}
+    // Cambia la clave local (Sprint 10, HU-17). La app del dueño la usa al revocar
+    // un acceso compartido: el invitado tenía guardada la clave anterior y, con
+    // esta, deja de poder controlar el programador por Wi-Fi local. Body:
+    // {"token": "<clave nueva de al menos 32 caracteres>"}. Exige la clave actual.
+    server.on("/rotate-token", HTTP_POST, []() {
+      if (!checkToken()) return;
+      JsonDocument doc;
+      if (!server.hasArg("plain") || deserializeJson(doc, server.arg("plain"))) { sendError(400,"JSON invalido"); return; }
+      const char* t = doc["token"]|"";
+      if (strlen(t) < MIN_TOKEN_LEN || strlen(t) > 64) { sendError(400,"Token invalido"); return; }
+      authToken = String(t);
+      saveSecure("aqua-auth","token",authToken);
+      logSecure("token_rotated");
+      JsonDocument r; r["ok"]=true; sendJson(200,r);
+    });
+
     server.on("/smart", HTTP_POST, []() {
       if (!checkToken()) return;
       if (!server.hasArg("plain")) { sendError(400,"Body vacio"); return; }
