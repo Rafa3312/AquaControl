@@ -10,6 +10,7 @@ import '../../providers/notification_provider.dart';
 import '../../models/schedule.dart';
 import '../notifications/notifications_screen.dart';
 import '../main_screen.dart';
+import 'widgets/forecast_card.dart';
 import 'widgets/moisture_card.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/weather_card.dart';
@@ -186,6 +187,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
 
                 // ── Clima por el sensor de lluvia (HU-11) ─────────────────────
                 const WeatherCard(),
+                const ForecastCard(),
                 const SizedBox(height: 20),
 
                 // ── Programación activa de la zona ────────────────────────────
