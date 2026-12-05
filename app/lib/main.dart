@@ -9,6 +9,7 @@ import 'providers/auth_provider.dart';
 import 'providers/backup_provider.dart';
 import 'providers/preferences_provider.dart';
 import 'providers/device_provider.dart';
+import 'providers/forecast_provider.dart';
 import 'providers/history_provider.dart';
 import 'providers/irrigation_provider.dart';
 import 'providers/notification_provider.dart';
@@ -146,6 +147,7 @@ class _AquaControlAppState extends State<AquaControlApp>
         ChangeNotifierProvider.value(value: _prefsProvider),
         ChangeNotifierProvider.value(value: _accessProvider),
         ChangeNotifierProvider.value(value: _backupProvider),
+        ChangeNotifierProvider(create: (_) => ForecastProvider()..load()),
         ChangeNotifierProvider.value(value: _smartProvider),
       ],
       child: MaterialApp(
