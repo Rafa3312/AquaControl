@@ -30,7 +30,8 @@ class NotificationProvider extends ChangeNotifier {
   bool get enabled => _enabled;
   bool get busy    => _busy;
   List<IrrigationNotification> get items => List.unmodifiable(_items);
-  int  get failureCount => _items.where((n) => n.isFailure).length;
+  /// Fallas sin resolver (las que marcan la campana y se resaltan en la lista).
+  int  get failureCount => _items.where((n) => n.needsAttention).length;
 
   /// En iOS FCM necesita una clave APNs de una cuenta de Apple Developer de
   /// paga, que el equipo no tiene (pendiente del Sprint 5 → Sprint 6).
@@ -148,6 +149,22 @@ class NotificationProvider extends ChangeNotifier {
       debugPrint('[Avisos] Error al desactivar: $e');
     } finally {
       _setBusy(false);
+    }
+  }
+
+  /// Marca una alerta como resuelta (Sprint 9). Devuelve un mensaje de error o null.
+  Future<String?> resolve(String id) async {
+    final uid = _uid;
+    if (uid == null) return 'No hay sesión activa';
+    try {
+      await _firestore.doc('users/$uid/notifications/$id').update({
+        'resolved': true,
+        'resolvedAt': FieldValue.serverTimestamp(),
+      });
+      return null;
+    } catch (e) {
+      debugPrint('[Avisos] No se pudo marcar como resuelta: $e');
+      return 'No se pudo marcar como resuelta. Revisa tu conexión.';
     }
   }
 

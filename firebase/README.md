@@ -9,7 +9,9 @@ firebase/
 ├── firestore.indexes.json     Política TTL: borra el historial a los 12 meses
 ├── test/                      Reglas e integración del historial (emulador)
 └── functions/
-    ├── index.js               deviceEvent (avisos + push) y deviceHistory (historial)
+    ├── index.js               deviceEvent (avisos + push), deviceHistory, deviceHeartbeat y checkOffline
+    ├── lib/alerts.js          Catálogo de fallas, límite de 30 min y detección de sin conexión (Sprint 9)
+    ├── lib/deliver.js         Entrega de avisos, latidos y vigilancia de la conexión
     ├── lib/notifications.js   Validación y textos de los avisos (lógica pura)
     ├── lib/history.js         Validación, fecha local y resúmenes del historial (lógica pura)
     ├── lib/history_store.js   Guardado idempotente del historial (sin duplicados)
@@ -24,6 +26,16 @@ firebase/
 3. La función compara el token con `devices/{uid}.token`, guarda el aviso en
    `users/{uid}/notifications` y, si el usuario dio su consentimiento, envía el push
    a sus tokens en `users/{uid}/fcmTokens`.
+
+## Alertas y modo sin conexión (Sprint 9)
+
+- `deviceEvent` limita las fallas a **una alerta por tipo y zona cada 30 min**
+  (`users/{uid}/alertState`).
+- `deviceHeartbeat` recibe el latido del ESP32 (cada 30 s) y lo guarda en `deviceStatus/{uid}`.
+- `checkOffline` (programada, cada 5 min) marca **sin conexión** a quien lleva más de 10 min
+  sin latidos y avisa una vez; al volver el latido avisa la reconexión.
+- El dueño puede marcar una alerta como resuelta (las reglas solo dejan cambiar `resolved` y
+  `resolvedAt`).
 
 ## Flujo del historial (Sprint 8)
 

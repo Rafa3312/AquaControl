@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  AquaControl – Firmware ESP32  v3.6  (Multizona + Avisos + Humedad + Lluvia + Historial)
+ *  AquaControl – Firmware ESP32  v3.7  (Multizona + Avisos + Humedad + Lluvia + Historial + Confiabilidad)
  * ============================================================
  *
  *  Hardware:
@@ -40,9 +40,10 @@
 #include "rain.h"               // sensor de lluvia (y rain_logic.h)
 #include "history_log.h"        // registro de riegos (Sprint 8)
 #include "schedule_logic.h"      // cuándo dispara una programación
+#include "reliability.h"         // fallas de válvula, latido y reconexión (Sprint 9)
 
 // ─── Configuración ───────────────────────────────────────────────────────────
-#define FW_VERSION         "3.6"
+#define FW_VERSION         "3.7"
 #define MDNS_NAME          "aquacontrol"
 #define SDA_PIN            21
 #define SCL_PIN            22
@@ -69,7 +70,7 @@ const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
 // false si NO hay sensor de lluvia conectado: una entrada analógica sin sensor
 // flota y puede leer "mojado", y entonces todos los riegos se pospondrían.
 #define RAIN_SENSOR_ENABLED true
-#define FAULT_CHECK_MS     4000          // tiempo para que la válvula responda
+// La detección de válvula usa FAULT_INRUSH_MS y FAULT_CONFIRM_MS (reliability.h)
 #define MAX_MANUAL_MIN     120           // riego manual máximo (min)
 #define MAX_SCHEDULE_MIN   120           // duración máxima de una programación (min)
 
@@ -80,6 +81,13 @@ const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
 #define EVENT_QUEUE_SIZE   8
 #define EVENT_MAX_ATTEMPTS 3
 #define EVENT_RETRY_MS     30000
+
+// ─── Latido y modo sin conexión (Sprint 9) ───────────────────────────────────
+// URL de la Cloud Function deviceHeartbeat. El ESP32 manda un latido cada 30 s; si el
+// servidor deja de recibirlo avisa "sin conexión" (el programador no puede avisarlo solo).
+// Vacía = sin latido. Sin Internet el programador sigue regando con su RTC.
+// Ej: "https://us-central1-<id-del-proyecto>.cloudfunctions.net/deviceHeartbeat"
+#define HEARTBEAT_URL      ""
 
 // ─── Historial de riegos (Sprint 8) ──────────────────────────────────────────
 // URL de la Cloud Function deviceHistory. Vacía = el historial solo se guarda en el ESP32.
@@ -193,6 +201,7 @@ struct ZoneState {
   DateTime      lastAt;
   RainHold      hold;           // riego programado pospuesto por lluvia
   uint8_t       histReason;     // motivo del riego en curso (HistReason), para el historial
+  ValveFaultState vf;           // detección de válvula atascada o desconectada (Sprint 9)
 };
 ZoneState zones[ZONE_COUNT];
 
@@ -201,6 +210,13 @@ RainFilter    rainFilter;
 unsigned long rainSampleLast   = 0;
 unsigned long lastWateringStopMs = 0;
 bool          wateredOnce      = false;
+
+// ─── Conexión (Sprint 9) ─────────────────────────────────────────────────────
+unsigned long hbNextMs      = 0;
+uint16_t      hbOk          = 0;
+uint16_t      hbFail        = 0;
+uint8_t       wifiAttempt   = 0;
+unsigned long wifiNextTryMs = 0;
 
 // ─── Historial de riegos (Sprint 8) ──────────────────────────────────────────
 HistLog       histLog;
@@ -287,6 +303,9 @@ void saveHistory();
 void logHistory(uint8_t zone, uint8_t outcome, uint8_t reason, uint32_t seconds, bool manual, uint32_t at = 0);
 void processHistory();
 int  postHistory(const uint16_t* idx, uint16_t n);
+void maintainWiFi();
+void processHeartbeat();
+bool postHeartbeat();
 bool postEvent(const PendingEvent& e);
 
 // ── HTTP ──────────────────────────────────────────────────────────────────────
@@ -407,6 +426,13 @@ void setup() {
       hs["stored"]  = histLog.count;
       hs["pending"] = histPending(histLog);
       hs["lost"]    = histLog.lost;
+
+      // Conexión (Sprint 9): latidos al servidor y reintentos de Wi-Fi
+      JsonObject nt = doc["net"].to<JsonObject>();
+      nt["rssi"]        = WiFi.RSSI();
+      nt["wifiRetries"] = wifiAttempt;
+      nt["hbOk"]        = hbOk;
+      nt["hbFail"]      = hbFail;
 
       JsonObject rn = doc["rain"].to<JsonObject>();
       rn["valid"]   = rainFilter.valid;
@@ -770,6 +796,8 @@ void loop() {
     checkFaults();
     processEvents();
     processHistory();
+    maintainWiFi();
+    processHeartbeat();
   }
   static unsigned long lastBlink=0;
   if (millis()-lastBlink > (currentMode==MODE_SETUP?500:3000)) { lastBlink=millis(); blinkLED(1); }
@@ -908,6 +936,7 @@ void encenderZona(uint8_t z, bool manual, uint16_t minutes, uint32_t seconds) {
   ZoneState& s=zones[z];
   s.active=true; s.manual=manual; s.fault=false;
   s.histReason=HR_NONE;
+  valveFaultReset(s.vf);
   uint32_t durSec=manualDurationSec(minutes,seconds);   // una prueba de 10 s dura 10 s
   s.timed=durSec>0;
   s.startedAt=rtc.now();
@@ -977,15 +1006,17 @@ void checkFaults() {
   if (!FAULT_DETECTION) return;
   for (int z=0;z<ZONE_COUNT;z++) {
     ZoneState& s=zones[z];
-    if (!s.active||millis()-s.onSinceMs<FAULT_CHECK_MS) continue;
-    if (digitalRead(ZONE_SENSE_PINS[z])==LOW) {
-      bool wasManual=s.manual;
-      apagarZona(z,false);
-      s.fault=true;
-      logSecure("valve_fault");
-      queueEvent(EV_FAIL,z+1,wasManual,0);
-      logHistory(z+1,HO_FAILED,HR_VALVE,0,wasManual);
-    }
+    if (!s.active) continue;
+    // Se ignora la corriente de arranque (300 ms) y la falta de corriente debe
+    // durar 1 s seguido para confirmarse (reliability.h)
+    ValveVerdict v=valveCheck(s.vf,millis()-s.onSinceMs,digitalRead(ZONE_SENSE_PINS[z])==HIGH,millis());
+    if (v!=VALVE_FAULT) continue;
+    bool wasManual=s.manual;
+    apagarZona(z,false);                  // falla segura: se apaga la zona
+    s.fault=true;
+    logSecure("valve_fault");
+    queueEvent(EV_FAIL,z+1,wasManual,0);
+    logHistory(z+1,HO_FAILED,HR_VALVE,0,wasManual);
   }
 }
 
@@ -1280,6 +1311,55 @@ int postHistory(const uint16_t* idx, uint16_t n) {
   http.end();
   if (!PRODUCTION_MODE) Serial.printf("[Historial] Enviados %d riegos -> HTTP %d\n",n,code);
   return code;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  MODO SIN CONEXIÓN (Sprint 9, HU-13) — reglas en reliability.h
+//  Sin Wi-Fi o sin Internet el programador sigue regando: el reloj es el RTC y
+//  las programaciones están en su memoria. Aquí solo se reconecta el Wi-Fi con
+//  esperas crecientes y se manda el latido que permite al servidor avisar
+//  "sin conexión".
+// ══════════════════════════════════════════════════════════════════════════════
+void maintainWiFi() {
+  if (wifiSSID.isEmpty()) return;
+  if (WiFi.status()==WL_CONNECTED) {
+    if (wifiAttempt>0) Serial.println(F("[WiFi] Reconectado"));
+    wifiAttempt=0; wifiNextTryMs=0;
+    return;
+  }
+  if (wifiNextTryMs==0) { wifiNextTryMs=millis()+WIFI_RETRY_BASE_MS; return; }   // primero la reconexión automática
+  if (!heartbeatDue(millis(),wifiNextTryMs)) return;
+  Serial.printf("[WiFi] Sin conexion: reintento %d\n",wifiAttempt+1);
+  WiFi.disconnect();
+  WiFi.begin(wifiSSID.c_str(),wifiPassword.c_str());
+  wifiNextTryMs=millis()+wifiRetryDelayMs(wifiAttempt);
+  if (wifiAttempt<255) wifiAttempt++;
+}
+
+void processHeartbeat() {
+  if (strlen(HEARTBEAT_URL)==0||authToken.isEmpty()||WiFi.status()!=WL_CONNECTED) return;
+  if (!heartbeatDue(millis(),hbNextMs)) return;
+  bool ok=postHeartbeat();
+  if (ok) { if (hbOk<65535) hbOk++; } else { if (hbFail<65535) hbFail++; }
+  hbNextMs=millis()+(ok?HEARTBEAT_INTERVAL_MS:HEARTBEAT_RETRY_MS);
+}
+
+bool postHeartbeat() {
+  WiFiClientSecure client;
+  client.setCACert(GOOGLE_ROOT_CAS);
+  client.setTimeout(4);
+  HTTPClient http;
+  if (!http.begin(client,HEARTBEAT_URL)) return false;
+  http.setTimeout(4000);                      // sin Internet no debe bloquear el bucle
+  http.addHeader("Content-Type","application/json");
+  http.addHeader("Authorization","Bearer "+authToken);
+  JsonDocument d;
+  d["uid"]=linkedUID; d["device"]=getDeviceShortId();
+  d["rssi"]=WiFi.RSSI(); d["uptime"]=(uint32_t)(millis()/1000UL); d["firmware"]=FW_VERSION;
+  String body; serializeJson(d,body);
+  int code=http.POST(body);
+  http.end();
+  return code>=200&&code<300;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

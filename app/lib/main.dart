@@ -71,6 +71,7 @@ class _AquaControlAppState extends State<AquaControlApp>
     // y empujar las programaciones al ESP32
     _scheduleProvider.addListener(_onSchedulesReady);
     _syncer.start();
+    _irrigationProvider.restoreFromCache();
 
     // Avisos con la app abierta: Android no los muestra solo, así que
     // se presentan como un mensaje en pantalla.

@@ -11,7 +11,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, deleteDoc, collection, addDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, deleteDoc, updateDoc, collection, addDoc } = require('firebase/firestore');
 
 const TOKEN = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'; // 36 caracteres, como un UUID v4
 let env;
@@ -38,6 +38,8 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'devices/alicia'), { uid: 'alicia', token: TOKEN, ip: '192.168.1.50' });
     await setDoc(doc(db, 'users/alicia/notifications/n1'), { type: 'fail', zone: 1 });
+    await setDoc(doc(db, 'deviceStatus/alicia'), { lastSeenMs: 1, offline: false });
+    await setDoc(doc(db, 'users/alicia/alertState/fail_1'), { lastAtMs: 1 });
     await setDoc(doc(db, 'users/alicia/history/h1'), { zone: 1, outcome: 'done', seconds: 600 });
     await setDoc(doc(db, 'users/alicia/dailyStats/2026-10-21'), { date: '2026-10-21', zones: { 1: { runs: 1, seconds: 600 } } });
   });
@@ -179,4 +181,36 @@ test('ni el dueño puede crear, cambiar o borrar historial (solo la Cloud Functi
   await assertFails(deleteDoc(doc(db, 'users/alicia/history/h1')));
   await assertFails(setDoc(doc(db, 'users/alicia/dailyStats/2026-10-22'), { date: '2026-10-22' }));
   await assertFails(deleteDoc(doc(db, 'users/alicia/dailyStats/2026-10-21')));
+});
+
+// ── Alertas de fallas y conexión (Sprint 9) ───────────────────────────────────
+test('el dueño marca una alerta como resuelta', async () => {
+  await assertSucceeds(updateDoc(doc(as('alicia'), 'users/alicia/notifications/n1'), { resolved: true, resolvedAt: new Date() }));
+});
+
+test('al resolver una alerta no se puede cambiar nada más (ni el tipo ni el texto)', async () => {
+  const db = as('alicia');
+  await assertFails(updateDoc(doc(db, 'users/alicia/notifications/n1'), { resolved: true, type: 'start' }));
+  await assertFails(updateDoc(doc(db, 'users/alicia/notifications/n1'), { title: 'otro' }));
+  await assertFails(updateDoc(doc(db, 'users/alicia/notifications/n1'), { resolved: 'sí' }));
+});
+
+test('otro usuario no puede resolver las alertas ajenas', async () => {
+  await assertFails(updateDoc(doc(as('beto'), 'users/alicia/notifications/n1'), { resolved: true }));
+});
+
+test('sigue sin poderse crear avisos desde la app', async () => {
+  await assertFails(addDoc(collection(as('alicia'), 'users/alicia/notifications'), { type: 'fail', zone: 1 }));
+});
+
+test('el dueño lee el estado de conexión de su programador y nadie lo escribe', async () => {
+  await assertSucceeds(getDoc(doc(as('alicia'), 'deviceStatus/alicia')));
+  await assertFails(getDoc(doc(as('beto'), 'deviceStatus/alicia')));
+  await assertFails(setDoc(doc(as('alicia'), 'deviceStatus/alicia'), { lastSeenMs: 9999999999999, offline: false }));
+});
+
+test('el límite de frecuencia de alertas solo lo toca el servidor', async () => {
+  const db = as('alicia');
+  await assertFails(getDoc(doc(db, 'users/alicia/alertState/fail_1')));
+  await assertFails(setDoc(doc(db, 'users/alicia/alertState/fail_1'), { lastAtMs: 0 }));
 });

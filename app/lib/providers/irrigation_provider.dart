@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/rain.dart';
 import '../models/smart_irrigation.dart';
 import '../models/zone.dart';
+import '../services/status_cache.dart';
 import '../utils/device_clock.dart';
 import 'device_provider.dart';
 
@@ -60,6 +61,10 @@ class IrrigationProvider extends ChangeNotifier {
   double _waterUsageToday = 0;
   RainStatus? _rain;  // sensor de lluvia (Sprint 7); null con firmware anterior
   DateTime? _lastClockSync;  // último intento de poner en hora el programador
+  final StatusCache _cache = StatusCache();
+  DateTime? _lastSeen;        // última vez que el programador respondió
+  DateTime? _lastCacheWrite;
+  bool _fromCache = false;    // lo que se muestra viene de la caché, no del programador
   DateTime Function() _now = DateTime.now;
   // Tras apagar una zona desde la app, el sondeo ignora por unos segundos que
   // el ESP32 aún la reporte abierta (el comando /off puede tardar en llegar).
@@ -69,6 +74,12 @@ class IrrigationProvider extends ChangeNotifier {
   // ── Zonas ────────────────────────────────────────────────────────────────
   List<ZoneRuntime> get zones => _zones.values.toList();
   RainStatus? get rain => _rain;
+
+  /// Última vez que el programador respondió (o la guardada en caché).
+  DateTime? get lastSeen => _lastSeen;
+
+  /// Los datos mostrados vienen de la caché local (sin conexión con el programador).
+  bool get showingCache => _fromCache;
   ZoneRuntime zone(int id) => _zones[id]!;
   int  get selectedZone => _selectedZone;
   bool get anyActive    => _zones.values.any((z) => z.isActive);
@@ -121,6 +132,7 @@ class IrrigationProvider extends ChangeNotifier {
     final espStatus = await _device?.getStatus();
     if (espStatus == null) return;
     _syncClock(espStatus['rtc']);
+    _rememberStatus(espStatus);
 
     var changed = false;
     for (final zs in ZoneStatus.listFromStatus(espStatus)) {
@@ -162,6 +174,43 @@ class IrrigationProvider extends ChangeNotifier {
       _rain = rain;  // solo cambia el valor crudo: no hace falta avisar
     }
     if (changed) notifyListeners();
+  }
+
+  /// Guarda el estado recibido (como mucho cada 30 s) para mostrarlo sin conexión.
+  void _rememberStatus(Map<String, dynamic> status) {
+    final now = _now();
+    _lastSeen = now;
+    if (_fromCache) {
+      _fromCache = false;
+      notifyListeners();
+    }
+    final last = _lastCacheWrite;
+    if (last != null && now.difference(last) < const Duration(seconds: 30)) return;
+    _lastCacheWrite = now;
+    // La caché es una comodidad: si no se puede guardar, no debe romper el sondeo
+    unawaited(_cache.save(status, now).catchError((Object _) {}));
+  }
+
+  /// Al abrir la app sin conexión: muestra el último estado guardado
+  /// (humedad, lluvia y última decisión del riego inteligente). La válvula no se
+  /// restaura: una zona "regando" de hace horas sería engañosa.
+  Future<void> restoreFromCache() async {
+    final CachedStatus? cached;
+    try {
+      cached = await _cache.load();
+    } catch (_) {
+      return;
+    }
+    if (cached == null || _lastSeen != null) return;
+    for (final zs in ZoneStatus.listFromStatus(cached.status)) {
+      final z = _zones[zs.id]!;
+      z.moisture = zs.moisture;
+      z.lastSmart = zs.lastSmart;
+    }
+    _rain = RainStatus.fromJson(cached.status['rain']);
+    _lastSeen = cached.at;
+    _fromCache = true;
+    notifyListeners();
   }
 
   /// Si el reloj del programador difiere del teléfono por más de 20 s, lo pone
