@@ -85,6 +85,30 @@ void main() {
     });
   });
 
+  group('botones con icono', () {
+    for (final entry in {'claro': AppTheme.lightTheme, 'oscuro': AppTheme.darkTheme}.entries) {
+      testWidgets('en modo ${entry.key} el icono se ve: no tiene el color del fondo del botón', (tester) async {
+        await tester.pumpWidget(MaterialApp(
+          theme: entry.value,
+          home: Scaffold(
+            body: Center(
+              child: ElevatedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Crear'),
+              ),
+            ),
+          ),
+        ));
+
+        final c = entry.value.extension<AppColors>()!;
+        final iconColor = IconTheme.of(tester.element(find.byIcon(Icons.add_rounded))).color!;
+        expect(iconColor, c.onPrimary);
+        expect(_contrast(iconColor, c.primary), greaterThanOrEqualTo(4.5));
+      });
+    }
+  });
+
   group('la franja del día', () {
     Schedule s(int zone, int h, int m, {bool active = true, List<int> days = const [0, 1, 2, 3, 4, 5, 6]}) =>
         Schedule(

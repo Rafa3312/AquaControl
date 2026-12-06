@@ -73,16 +73,6 @@ class ProgramsTab extends StatelessWidget {
             ),
         ],
       ),
-      floatingActionButton: sched.schedules.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: () => _openAddEdit(context, null),
-              backgroundColor: context.colors.primary,
-              foregroundColor: context.colors.onPrimary,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Nueva programación',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
-            )
-          : null,
     );
   }
 

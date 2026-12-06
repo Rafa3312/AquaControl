@@ -106,6 +106,8 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primary,
           foregroundColor: c.onPrimary,
+          // sin esto el icono sale del color del botón (primary) y no se ve
+          iconColor: c.onPrimary,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
           elevation: 0,

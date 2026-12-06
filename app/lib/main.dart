@@ -91,11 +91,16 @@ class _AquaControlAppState extends State<AquaControlApp>
     FirebaseMessaging.onMessage.listen((message) {
       final n = message.notification;
       if (n == null) return;
+      final messenger = _messengerKey.currentState;
+      if (messenger == null) return;
       final isFailure =
           const ['fail', 'sensor', 'rainsensor'].contains(message.data['type']);
-      _messengerKey.currentState?.showSnackBar(SnackBar(
-        backgroundColor: isFailure ? context.colors.danger : context.colors.bgCardLight,
-        content: Text('${n.title ?? 'AquaControl'}\n${n.body ?? ''}'),
+      // los colores salen del tema que está en pantalla (claro u oscuro)
+      final colors = messenger.context.colors;
+      messenger.showSnackBar(SnackBar(
+        backgroundColor: isFailure ? colors.danger : colors.bgCardLight,
+        content: Text('${n.title ?? 'AquaControl'}\n${n.body ?? ''}',
+            style: TextStyle(color: isFailure ? colors.onPrimary : colors.textPrimary)),
       ));
     });
   }
