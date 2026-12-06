@@ -39,12 +39,38 @@ class ZoneRuntime {
     }
   }
 
+  /// Hora en que terminará el riego (null si no tiene duración, como el riego
+  /// manual que se detiene a mano).
+  DateTime? endsAt;
+
   String get elapsedTime {
     if (startTime == null) return '00:00';
     final d = DateTime.now().difference(startTime!);
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+
+  /// Lo que falta para que termine ("04:32", o "1:05:00" con más de una hora);
+  /// null si el riego no tiene hora de fin.
+  String? get remainingTime {
+    final end = endsAt;
+    if (end == null) return null;
+    var d = end.difference(DateTime.now());
+    if (d.isNegative) d = Duration.zero;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
+  }
+
+  /// Avance 0–1 del riego con la hora de fin exacta (null si no se conoce).
+  double? get progress {
+    final start = startTime;
+    final end = endsAt;
+    if (start == null || end == null) return null;
+    final total = end.difference(start).inMilliseconds;
+    if (total <= 0) return null;
+    return (DateTime.now().difference(start).inMilliseconds / total).clamp(0.0, 1.0);
   }
 }
 
@@ -166,6 +192,7 @@ class IrrigationProvider extends ChangeNotifier {
           z.startTime = real;
         }
       }
+      if (zs.valveOpen && z.isActive) _syncEnd(z, zs.remainingSeconds);
       _watchEnd(zs);
       if (z.fault != zs.fault || z.stopAt != zs.stopAt) {
         z.fault  = zs.fault;
@@ -199,14 +226,29 @@ class IrrigationProvider extends ChangeNotifier {
     return elapsed == null ? null : _now().subtract(Duration(seconds: elapsed));
   }
 
-  /// Poco después de la hora de fin que reporta el programador, lo consulta de
-  /// nuevo sin esperar al siguiente sondeo: así el riego no aparece encendido
-  /// de más cuando acaba.
+  /// Guarda cuánto falta según el programador. Cambios de 2 s o menos (el
+  /// redondeo a segundos y la demora de la red) no mueven la cuenta regresiva.
+  void _syncEnd(ZoneRuntime z, int? remainingSeconds) {
+    if (remainingSeconds == null) {
+      z.endsAt = null;
+      return;
+    }
+    final end = _now().add(Duration(seconds: remainingSeconds));
+    final current = z.endsAt;
+    if (current == null || end.difference(current).abs() > const Duration(seconds: 2)) {
+      z.endsAt = end;
+    }
+  }
+
+  /// Justo después de la hora de fin que reporta el programador, lo consulta de
+  /// nuevo sin esperar al siguiente sondeo (y cada segundo hasta que cierre):
+  /// así la app no tarda en reflejar que el riego terminó.
   void _watchEnd(ZoneStatus zs) {
     _endChecks.remove(zs.id)?.cancel();
     final left = zs.remainingSeconds;
     if (!zs.valveOpen || left == null) return;
-    _endChecks[zs.id] = Timer(Duration(seconds: left + 1), syncStatus);
+    final wait = left == 0 ? const Duration(seconds: 1) : Duration(milliseconds: left * 1000 + 300);
+    _endChecks[zs.id] = Timer(wait, syncStatus);
   }
 
   /// Guarda el estado recibido (como mucho cada 30 s) para mostrarlo sin conexión.
@@ -293,6 +335,7 @@ class IrrigationProvider extends ChangeNotifier {
     z.scheduledRun   = false;
     z.fault          = false;
     z.startTime      = DateTime.now();
+    z.endsAt         = z.startTime!.add(Duration(seconds: seconds));
     notifyListeners();
 
     // El firmware viejo solo entiende minutos (redondeados hacia arriba, mínimo 1);
@@ -359,6 +402,7 @@ class IrrigationProvider extends ChangeNotifier {
     z.manualOverride = false;
     z.scheduledRun   = false;
     z.startTime      = null;
+    z.endsAt         = null;
     z.stopAt         = null;
   }
 
