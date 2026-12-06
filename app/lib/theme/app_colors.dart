@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Colores de AquaControl por modo ("La franja del día").
+/// Colores de AquaControl por modo ("Cristal").
 ///
-/// Los colores tienen significado: azul = agua (y zona 1), verde = zona 2 y
-/// "todo bien", café = suelo. Todos los textos superan 4.5:1 de contraste sobre
-/// el fondo y las superficies (lo verifica una prueba).
+/// Los colores tienen significado: azul = agua (y zona 1), ámbar = zona 2,
+/// verde = "todo bien" y riego en curso, café = suelo. Todos los textos superan
+/// 4.5:1 de contraste sobre el fondo y las superficies (lo verifica una prueba).
 class AppColors extends ThemeExtension<AppColors> {
   final Brightness brightness;
   final Color bgPrimary; // fondo de las pantallas
@@ -14,7 +14,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color primary; // agua: acciones y zona 1
   final Color primaryDark;
   final Color accent;
-  final Color success; // hoja: zona 2 y estados correctos
+  final Color zone2; // ámbar: zona 2
+  final Color success; // estados correctos
   final Color successDark;
   final Color danger;
   final Color warning;
@@ -26,6 +27,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color soil; // tierra: humedad del suelo
   final Color onPrimary; // texto sobre el color de agua
   final Color waterFill; // relleno de agua de una zona regando
+  final Color running; // verde de "regando": degradado de la tarjeta de zona
+  final Color glass; // superficie de cristal (translúcida)
+  final Color glassEdge; // borde fino del cristal
+  final Color glassNav; // barra de abajo
+  final Color glowA; // resplandores del fondo
+  final Color glowB;
+  final Color glowC;
 
   const AppColors({
     required this.brightness,
@@ -36,6 +44,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.primary,
     required this.primaryDark,
     required this.accent,
+    required this.zone2,
     required this.success,
     required this.successDark,
     required this.danger,
@@ -48,58 +57,81 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.soil,
     required this.onPrimary,
     required this.waterFill,
+    required this.running,
+    required this.glass,
+    required this.glassEdge,
+    required this.glassNav,
+    required this.glowA,
+    required this.glowB,
+    required this.glowC,
   });
 
-  /// "Día": para leer en el jardín a pleno sol.
+  /// "Día": cristal claro para leer en el jardín a pleno sol.
   static const light = AppColors(
     brightness: Brightness.light,
-    bgPrimary: Color(0xFFEEF4F2),
-    bgSecondary: Color(0xFFE5EFEC),
-    bgCard: Color(0xFFFFFFFF),
-    bgCardLight: Color(0xFFDDE9E5),
-    primary: Color(0xFF0A6596),
-    primaryDark: Color(0xFF08507A),
-    accent: Color(0xFF14666E),
-    success: Color(0xFF2F6B41),
-    successDark: Color(0xFF245332),
+    bgPrimary: Color(0xFFEEF2F8),
+    bgSecondary: Color(0xFFE6ECF5),
+    bgCard: Color(0xFFFAFBFE),
+    bgCardLight: Color(0xFFE2E8F2),
+    primary: Color(0xFF0749AD),
+    primaryDark: Color(0xFF053A8C),
+    accent: Color(0xFF0B6B7A),
+    zone2: Color(0xFF774300),
+    success: Color(0xFF157347),
+    successDark: Color(0xFF0F5A37),
     danger: Color(0xFFB3261E),
-    warning: Color(0xFF855400),
-    textPrimary: Color(0xFF10302B),
-    textSecondary: Color(0xFF45605A),
-    textMuted: Color(0xFF516963),
-    divider: Color(0xFFCFDDD8),
+    warning: Color(0xFF7A4B00),
+    textPrimary: Color(0xFF0F172A),
+    textSecondary: Color(0xFF465268),
+    textMuted: Color(0xFF55617A),
+    divider: Color(0xFFD3DBE8),
     navBg: Color(0xFFFFFFFF),
-    soil: Color(0xFF855332),
+    soil: Color(0xFF8A5A36),
     onPrimary: Color(0xFFFFFFFF),
-    waterFill: Color(0xFFD3E9F5),
+    waterFill: Color(0xFFD6E4F8),
+    running: Color(0xFF1FA463),
+    glass: Color(0xB8FFFFFF),
+    glassEdge: Color(0x338296B4),
+    glassNav: Color(0xA8FFFFFF),
+    glowA: Color(0x575096FF),
+    glowB: Color(0x4722D3EE),
+    glowC: Color(0x38FFB050),
   );
 
-  /// "Noche": verde bosque.
+  /// "Noche": cristal oscuro, azul grafito.
   static const dark = AppColors(
     brightness: Brightness.dark,
-    bgPrimary: Color(0xFF0E211E),
-    bgSecondary: Color(0xFF122824),
-    bgCard: Color(0xFF17312C),
-    bgCardLight: Color(0xFF214039),
-    primary: Color(0xFF6CC2EE),
-    primaryDark: Color(0xFF45A8DA),
-    accent: Color(0xFF7FD1C9),
-    success: Color(0xFF8CCB9B),
-    successDark: Color(0xFF6DB382),
-    danger: Color(0xFFFF9A90),
-    warning: Color(0xFFF2C46D),
-    textPrimary: Color(0xFFE9F3F0),
-    textSecondary: Color(0xFFB4CBC5),
-    textMuted: Color(0xFF9DB7B0),
-    divider: Color(0xFF2A4A44),
-    navBg: Color(0xFF17312C),
-    soil: Color(0xFFD6A47D),
-    onPrimary: Color(0xFF06283A),
-    waterFill: Color(0xFF12455A),
+    bgPrimary: Color(0xFF0B0F1A),
+    bgSecondary: Color(0xFF111726),
+    bgCard: Color(0xFF181E2D),
+    bgCardLight: Color(0xFF232B3E),
+    primary: Color(0xFF6BB8FF),
+    primaryDark: Color(0xFF4A9BE8),
+    accent: Color(0xFF5CD6E6),
+    zone2: Color(0xFFFFB454),
+    success: Color(0xFF4ADE9B),
+    successDark: Color(0xFF2FC080),
+    danger: Color(0xFFFF8A80),
+    warning: Color(0xFFFFC76B),
+    textPrimary: Color(0xFFF1F5FB),
+    textSecondary: Color(0xFFB4C0D3),
+    textMuted: Color(0xFF9AA8BE),
+    divider: Color(0xFF283044),
+    navBg: Color(0xFF161C2C),
+    soil: Color(0xFFE0B089),
+    onPrimary: Color(0xFF06121F),
+    waterFill: Color(0xFF173A63),
+    running: Color(0xFF3DDC97),
+    glass: Color(0x12FFFFFF),
+    glassEdge: Color(0x21FFFFFF),
+    glassNav: Color(0x9E161C2C),
+    glowA: Color(0x662563EB),
+    glowB: Color(0x3806B6D4),
+    glowC: Color(0x24FFA03C),
   );
 
   /// Color de cada zona en la franja del día, las tarjetas y las gráficas.
-  Color zone(int id) => id == 1 ? primary : success;
+  Color zone(int id) => id == 1 ? primary : zone2;
 
   @override
   AppColors copyWith() => this;
@@ -117,6 +149,7 @@ class AppColors extends ThemeExtension<AppColors> {
       primary: mix(primary, other.primary),
       primaryDark: mix(primaryDark, other.primaryDark),
       accent: mix(accent, other.accent),
+      zone2: mix(zone2, other.zone2),
       success: mix(success, other.success),
       successDark: mix(successDark, other.successDark),
       danger: mix(danger, other.danger),
@@ -129,6 +162,13 @@ class AppColors extends ThemeExtension<AppColors> {
       soil: mix(soil, other.soil),
       onPrimary: mix(onPrimary, other.onPrimary),
       waterFill: mix(waterFill, other.waterFill),
+      running: mix(running, other.running),
+      glass: mix(glass, other.glass),
+      glassEdge: mix(glassEdge, other.glassEdge),
+      glassNav: mix(glassNav, other.glassNav),
+      glowA: mix(glowA, other.glowA),
+      glowB: mix(glowB, other.glowB),
+      glowC: mix(glowC, other.glowC),
     );
   }
 }

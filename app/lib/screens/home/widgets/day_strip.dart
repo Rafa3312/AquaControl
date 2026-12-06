@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../models/day_plan.dart';
 import '../../../models/zone.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
 
 /// **La franja del día**: las 24 horas con los riegos programados de cada zona
 /// y la hora actual. De un vistazo se ve qué ya regó y qué falta.
@@ -27,7 +28,7 @@ class DayStrip extends StatelessWidget {
       label: '$summary. ${runs.map((r) => '${zoneName(r.zone)} a las ${r.timeLabel}').join(', ')}',
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-        decoration: BoxDecoration(color: c.bgCard, borderRadius: BorderRadius.circular(24)),
+        decoration: GlassStyle.decoration(c, radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

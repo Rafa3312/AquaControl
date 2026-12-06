@@ -5,6 +5,7 @@ import '../../../providers/irrigation_provider.dart';
 import '../../../providers/schedule_provider.dart';
 import '../../../providers/smart_irrigation_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
 import '../../smart/smart_irrigation_screen.dart';
 
 /// Tarjeta del Dashboard con la humedad del suelo de la zona seleccionada
@@ -36,11 +37,7 @@ class MoistureCard extends StatelessWidget {
     final hasValue = reading != null && reading.valid;
 
     return Container(
-      decoration: BoxDecoration(
-        color: context.colors.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.divider),
-      ),
+      decoration: GlassStyle.decoration(context.colors, radius: 20),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

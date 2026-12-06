@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
+import '../../../theme/motion.dart';
 
 /// Tarjeta de una zona: estado grande, iconos de lo que tiene activo y un botón
 /// redondo para regar o detener sin entrar a ningún menú. Mientras riega, la
-/// tarjeta se va llenando de agua.
+/// tarjeta se tiñe de verde, de abajo hacia arriba.
 class ZoneCard extends StatelessWidget {
   final int zone;
   final String name;
@@ -67,24 +69,53 @@ class ZoneCard extends StatelessWidget {
     final locked = active && scheduledRun;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.bgCard,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: selected ? color : c.bgCard, width: 2),
+      decoration: GlassStyle.decoration(
+        c,
+        radius: 24,
+        borderColor: active ? c.running.withAlpha(180) : (selected ? color.withAlpha(200) : null),
+        borderWidth: active || selected ? 1.5 : 1,
       ),
       child: Stack(
         children: [
-          if (active)
-            Positioned.fill(
+          // regando: toda la tarjeta se tiñe de verde, más fuerte abajo y
+          // transparente arriba
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                key: const ValueKey('zone-running-fill'),
+                opacity: active ? 1 : 0,
+                duration: const Duration(milliseconds: 400),
+                curve: kEaseOut,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        c.running.withAlpha(c.brightness == Brightness.dark ? 107 : 90),
+                        c.running.withAlpha(0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (active && progress != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 3,
               child: Align(
-                alignment: Alignment.bottomCenter,
+                alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
-                  widthFactor: 1,
-                  heightFactor: (progress ?? 0.35).clamp(0.08, 1.0),
-                  child: ColoredBox(color: c.waterFill),
+                  widthFactor: progress!.clamp(0.0, 1.0),
+                  child: ColoredBox(color: c.running),
                 ),
               ),
             ),
@@ -146,7 +177,8 @@ class ZoneCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(_detail,
-                                  style: TextStyle(color: c.textSecondary, fontSize: 14)),
+                                  style: TextStyle(
+                                      color: active ? c.textPrimary : c.textSecondary, fontSize: 14)),
                             ],
                           ),
                         ),
@@ -163,9 +195,9 @@ class ZoneCard extends StatelessWidget {
                             height: 64,
                             child: Material(
                               key: ValueKey('zone-toggle-$zone'),
-                              color: locked ? c.bgCardLight : (active ? c.primary : c.bgPrimary),
+                              color: locked ? c.bgCardLight : (active ? c.running : Colors.transparent),
                               shape: CircleBorder(
-                                  side: BorderSide(color: locked ? c.divider : c.primary, width: 2)),
+                                  side: BorderSide(color: locked ? c.divider : (active ? c.running : c.primary), width: 2)),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: locked ? null : onToggle,

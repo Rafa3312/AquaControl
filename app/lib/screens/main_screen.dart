@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
+import '../theme/motion.dart';
 import '../l10n/tr.dart';
-import '../providers/auth_provider.dart';
 import 'home/home_tab.dart';
 import 'programs/programs_tab.dart';
 import 'zones/zones_tab.dart';
@@ -27,21 +27,39 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
+    final destinations = [
+      NavDestination(Icons.water_drop_outlined, Icons.water_drop_rounded, context.tr('nav.home')),
+      NavDestination(Icons.grid_view_outlined, Icons.grid_view_rounded, context.tr('nav.zones')),
+      NavDestination(Icons.schedule_outlined, Icons.schedule_rounded, context.tr('nav.programs')),
+      NavDestination(Icons.bar_chart_outlined, Icons.bar_chart_rounded, context.tr('nav.reports')),
+    ];
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlay(context.colors),
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: context.colors.bgPrimary,
-        drawer: const ProfileDrawer(),
-        // Pasar el callback para abrir drawer a las tabs que lo necesiten
-        body: _TabsWrapper(
-          currentIndex: _currentIndex,
-          tabs: _tabs,
-          onAvatarTap: openDrawer,
-        ),
-        bottomNavigationBar: _BottomNav(
-          currentIndex: _currentIndex,
-          onTap: (i) => setState(() => _currentIndex = i),
+      value: AppTheme.overlay(c),
+      child: AmbientBackground(
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: Colors.transparent,
+          extendBody: true,
+          drawer: const ProfileDrawer(),
+          // Las pantallas dejan ver el fondo de cristal: sin color propio
+          body: Theme(
+            data: Theme.of(context).copyWith(
+              scaffoldBackgroundColor: Colors.transparent,
+              appBarTheme: Theme.of(context).appBarTheme.copyWith(backgroundColor: c.bgPrimary.withAlpha(214)),
+            ),
+            child: _TabsWrapper(
+              currentIndex: _currentIndex,
+              tabs: _tabs,
+              onAvatarTap: openDrawer,
+            ),
+          ),
+          bottomNavigationBar: GlassNavBar(
+            index: _currentIndex,
+            items: destinations,
+            onChanged: (i) => setState(() => _currentIndex = i),
+          ),
         ),
       ),
     );
@@ -64,7 +82,7 @@ class _TabsWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppDrawerCallback(
       onOpen: onAvatarTap,
-      child: IndexedStack(index: currentIndex, children: tabs),
+      child: TabSwitcher(index: currentIndex, children: tabs),
     );
   }
 }
@@ -80,110 +98,4 @@ class AppDrawerCallback extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppDrawerCallback old) => onOpen != old.onOpen;
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Bottom Navigation Bar estilo Spotify
-// ══════════════════════════════════════════════════════════════════════════════
-
-class _BottomNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const _BottomNav({required this.currentIndex, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final items = [
-      (Icons.water_drop_outlined, Icons.water_drop_rounded, context.tr('nav.home')),
-      (Icons.grid_view_outlined, Icons.grid_view_rounded, context.tr('nav.zones')),
-      (Icons.schedule_outlined, Icons.schedule_rounded, context.tr('nav.programs')),
-      (Icons.bar_chart_outlined, Icons.bar_chart_rounded, context.tr('nav.reports')),
-    ];
-
-    // barra flotante en forma de píldora
-    return ColoredBox(
-      color: c.bgPrimary,
-      child: SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: c.navBg,
-            borderRadius: BorderRadius.circular(34),
-            border: Border.all(color: c.divider),
-          ),
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    icon: items[i].$1,
-                    activeIcon: items[i].$2,
-                    label: items[i].$3,
-                    selected: currentIndex == i,
-                    onTap: () => onTap(i),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? c.bgCardLight : Colors.transparent,
-        borderRadius: BorderRadius.circular(28),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 52,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(selected ? activeIcon : icon, color: selected ? c.primary : c.textSecondary, size: 22),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected ? c.textPrimary : c.textSecondary,
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -50,7 +50,7 @@ class ProgramsTab extends StatelessWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (ctx, i) {
@@ -161,7 +161,7 @@ class _ScheduleCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: context.colors.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor, width: 1.5),
       ),

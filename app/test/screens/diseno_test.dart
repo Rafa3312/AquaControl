@@ -7,15 +7,19 @@ import 'package:irrigation_app/models/schedule.dart';
 import 'package:irrigation_app/providers/preferences_provider.dart';
 import 'package:irrigation_app/screens/home/widgets/zone_card.dart';
 import 'package:irrigation_app/theme/app_theme.dart';
+import 'package:irrigation_app/theme/motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../support/app_harness.dart';
 
-/// Diseño "La franja del día": contraste de ambos temas, cálculos de la franja,
+/// Diseño "Cristal" con la franja del día: contraste de ambos temas, cálculos de la franja,
 /// pantalla principal en claro y oscuro y preferencia de apariencia.
 double _lum(Color c) {
   double f(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
   return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
 }
+
+/// Pinta `top` (con su transparencia) sobre `base`.
+Color _over(Color top, Color base) => Color.alphaBlend(top, base);
 
 double _contrast(Color a, Color b) {
   final l = [_lum(a), _lum(b)]..sort();
@@ -32,6 +36,7 @@ void main() {
           'textSecondary': c.textSecondary,
           'textMuted': c.textMuted,
           'primary': c.primary,
+          'zone2': c.zone2,
           'success': c.success,
           'danger': c.danger,
           'warning': c.warning,
@@ -43,16 +48,35 @@ void main() {
         }
         expect(_contrast(c.onPrimary, c.primary), greaterThanOrEqualTo(4.5), reason: 'texto de botón');
         expect(_contrast(c.textPrimary, c.waterFill), greaterThanOrEqualTo(4.5), reason: 'sobre el agua');
-        expect(_contrast(c.textSecondary, c.waterFill), greaterThanOrEqualTo(4.5), reason: 'detalle sobre el agua');
+      });
+
+      test('modo ${entry.key}: el texto se lee sobre el cristal, incluso encima de un resplandor', () {
+        for (final glow in [null, c.glowA, c.glowB, c.glowC]) {
+          final fondo = glow == null ? c.bgPrimary : _over(glow, c.bgPrimary);
+          final cristal = _over(c.glass, fondo);
+          for (final surface in [fondo, cristal]) {
+            expect(_contrast(c.textPrimary, surface), greaterThanOrEqualTo(4.5));
+            expect(_contrast(c.textSecondary, surface), greaterThanOrEqualTo(4.5));
+            expect(_contrast(c.primary, surface), greaterThanOrEqualTo(4.5));
+            expect(_contrast(c.zone2, surface), greaterThanOrEqualTo(4.5));
+          }
+        }
+      });
+
+      test('modo ${entry.key}: el título se lee sobre el verde de una zona regando', () {
+        // el degradado es más fuerte abajo; ahí está el detalle de la zona
+        final alpha = c.brightness == Brightness.dark ? 107 : 90;
+        final verde = _over(c.running.withAlpha(alpha), _over(c.glass, c.bgPrimary));
+        expect(_contrast(c.textPrimary, verde), greaterThanOrEqualTo(4.5));
       });
     }
 
-    test('cada zona tiene su color y los temas usan las dos tipografías', () {
+    test('cada zona tiene su color y los temas usan Manrope', () {
       expect(AppColors.light.zone(1), isNot(AppColors.light.zone(2)));
       expect(AppTheme.lightTheme.brightness, Brightness.light);
       expect(AppTheme.darkTheme.brightness, Brightness.dark);
-      expect(AppTheme.display(20).fontFamily, 'Bricolage');
-      expect(AppTheme.lightTheme.textTheme.bodyMedium!.fontFamily, 'Atkinson');
+      expect(AppTheme.display(20).fontFamily, 'Manrope');
+      expect(AppTheme.lightTheme.textTheme.bodyMedium!.fontFamily, 'Manrope');
       expect(AppColors.light.lerp(AppColors.dark, 1).bgPrimary, AppColors.dark.bgPrimary);
       expect(AppColors.light.lerp(null, 0.5), AppColors.light);
       expect(AppColors.light.copyWith(), AppColors.light);
@@ -129,6 +153,9 @@ void main() {
     });
 
     /// Desmonta la app y detiene el sondeo (si no, quedan temporizadores).
+    /// Una pestaña de la barra de abajo (el mismo texto también está en pantalla).
+    Finder tab(String label) => find.descendant(of: find.byType(GlassNavBar), matching: find.text(label));
+
     Future<void> close(WidgetTester tester) async {
       await tester.pumpWidget(const SizedBox());
       app.stopTimers();
@@ -159,7 +186,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('zone-toggle-2')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(app.device.commands, ['on:2:0']);
-      expect(find.textContaining('Regando'), findsOneWidget);
+      expect(find.text('Regando 00:00'), findsOneWidget);
       expect(find.text('Hasta que la detengas'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('zone-toggle-2')));
@@ -223,10 +250,78 @@ void main() {
     testWidgets('las pestañas de la barra flotante cambian de pantalla', (tester) async {
       await open(tester, AppTheme.lightTheme, size: const Size(360, 780));
 
-      await tester.tap(find.text('Programas').last);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(tab('Programas'));
+      await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('la píldora de la barra se desliza hasta la pestaña elegida', (tester) async {
+      await open(tester, AppTheme.darkTheme, size: const Size(360, 780));
+      double pillLeft() => tester.getTopLeft(find.byKey(const ValueKey('nav-pill'))).dx;
+
+      final inicio = pillLeft();
+      await tester.tap(tab('Reportes'));
+      await tester.pump(); // arranca la animación
+      await tester.pump(const Duration(milliseconds: 60));
+      final enCamino = pillLeft();
+      await tester.pumpAndSettle();
+      final final_ = pillLeft();
+
+      expect(enCamino, greaterThan(inicio), reason: 'ya se mueve');
+      expect(enCamino, lessThan(final_), reason: 'aún no llega: se desliza, no salta');
+      expect(final_ - inicio, closeTo(3 * (360 - 32 - 12) / 4, 1));
+      await close(tester);
+    });
+
+    testWidgets('al cambiar de pestaña la nueva entra y la anterior se desvanece, sin perder su estado',
+        (tester) async {
+      await open(tester, AppTheme.lightTheme, size: const Size(360, 780));
+      await tester.tap(tab('Zonas'));
+      await tester.pump(const Duration(milliseconds: 60));
+      final entrando = tester.widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity)).toList();
+      expect(entrando.where((o) => o.opacity == 1), isNotEmpty);
+      await tester.pumpAndSettle();
+
+      // volver a Inicio: sigue ahí con sus zonas
+      await tester.tap(tab('Inicio'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ZoneCard), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('sin animaciones del sistema la píldora salta directo', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pumpWidget(app.app(theme: AppTheme.lightTheme));
+      app.signIn();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump();
+
+      await tester.tap(tab('Reportes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final left = tester.getTopLeft(find.byKey(const ValueKey('nav-pill'))).dx;
+      expect(left, greaterThan(200));
+      await close(tester);
+    });
+
+    testWidgets('una zona regando se tiñe de verde de abajo hacia arriba', (tester) async {
+      await open(tester, AppTheme.darkTheme);
+      double relleno() => tester
+          .widget<AnimatedOpacity>(find.byKey(const ValueKey('zone-running-fill')).first)
+          .opacity;
+      expect(relleno(), 0);
+
+      await tester.tap(find.byKey(const ValueKey('zone-toggle-1')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(relleno(), 1);
       await close(tester);
     });
   });

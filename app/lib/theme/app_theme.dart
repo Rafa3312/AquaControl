@@ -8,20 +8,20 @@ export 'app_colors.dart';
 
 /// Temas claro y oscuro de AquaControl.
 ///
-/// Tipografías (OFL, en assets/fonts): **Atkinson Hyperlegible** para el texto
-/// (pensada para leerse con facilidad) y **Bricolage Grotesque** para estados y
-/// números grandes.
+/// Tipografía (OFL, en assets/fonts): **Manrope**, una sola familia variable
+/// para todo el texto; los títulos y números grandes solo cambian de grosor.
 class AppTheme {
-  static const String bodyFont = 'Atkinson';
-  static const String displayFont = 'Bricolage';
+  static const String bodyFont = 'Manrope';
+  static const String displayFont = 'Manrope';
 
-  /// Estilo de títulos y números grandes. Bricolage es una fuente variable: el
+  /// Estilo de títulos y números grandes. Manrope es una fuente variable: el
   /// grosor se pide también con su eje "wght".
   static TextStyle display(double size, {Color? color, double height = 1.1, double weight = 800}) =>
       TextStyle(
         fontFamily: displayFont,
         fontSize: size,
         height: height,
+        letterSpacing: -size * 0.02,
         color: color,
         fontWeight: weight >= 700 ? FontWeight.w800 : FontWeight.w600,
         fontVariations: [FontVariation('wght', weight)],

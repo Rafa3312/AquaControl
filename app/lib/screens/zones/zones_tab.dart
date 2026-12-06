@@ -29,7 +29,7 @@ class ZonesTab extends StatelessWidget {
             title: Text('Zonas de riego'),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 Text(
@@ -104,7 +104,7 @@ class _ZoneCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: context.colors.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: active || fault

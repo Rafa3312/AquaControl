@@ -43,16 +43,11 @@ flutter:
   assets:
     - assets/video/splash_video.mp4
 
-  # Tipografías (licencia OFL, junto a los archivos)
+  # Tipografía Manrope, variable (licencia OFL, junto al archivo)
   fonts:
-    - family: Atkinson
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
-        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
-          weight: 700
-    - family: Bricolage
-      fonts:
-        - asset: assets/fonts/BricolageGrotesque.ttf
+        - asset: assets/fonts/Manrope.ttf
 
 flutter_launcher_icons:
   android: "launcher_icon"

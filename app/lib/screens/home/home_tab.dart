@@ -11,6 +11,7 @@ import '../../providers/schedule_provider.dart';
 import '../../providers/smart_irrigation_provider.dart';
 import '../../providers/zone_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/glass.dart';
 import '../main_screen.dart';
 import '../notifications/notifications_screen.dart';
 import 'widgets/day_strip.dart';
@@ -105,11 +106,7 @@ class _HomeTabState extends State<HomeTab> {
               Container(
                 margin: const EdgeInsets.only(right: 16),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: c.bgCard,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: c.divider),
-                ),
+                decoration: GlassStyle.decoration(c, radius: 28),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -136,7 +133,7 @@ class _HomeTabState extends State<HomeTab> {
             ],
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 const SimulatorBanner(),

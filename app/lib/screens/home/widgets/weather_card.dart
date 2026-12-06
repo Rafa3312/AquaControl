@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../models/rain.dart';
 import '../../../providers/irrigation_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
 
 /// Tarjeta del Dashboard con el clima según el sensor de lluvia (Sprint 7, HU-11):
 /// sol o lluvia, y qué pasa con los riegos programados.
@@ -39,11 +40,7 @@ class WeatherCard extends StatelessWidget {
     final label = rain?.label ?? 'Sin sensor';
 
     return Container(
-      decoration: BoxDecoration(
-        color: context.colors.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.divider),
-      ),
+      decoration: GlassStyle.decoration(context.colors, radius: 20),
       padding: const EdgeInsets.all(20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

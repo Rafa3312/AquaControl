@@ -5,6 +5,7 @@ import '../../../models/forecast.dart';
 import '../../../providers/forecast_provider.dart';
 import '../../../providers/preferences_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
 
 /// Tarjeta del Dashboard con el pronóstico de Open-Meteo.
 class ForecastCard extends StatelessWidget {
@@ -29,11 +30,7 @@ class ForecastCard extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.colors.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.divider),
-      ),
+      decoration: GlassStyle.decoration(context.colors, radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

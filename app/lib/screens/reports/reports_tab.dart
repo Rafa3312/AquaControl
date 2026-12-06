@@ -48,7 +48,7 @@ class ReportsTab extends StatelessWidget {
             ],
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 if (history.demo) ...[
@@ -246,7 +246,7 @@ class _SummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: context.colors.bgCard,
+          color: context.colors.glass,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: context.colors.divider),
         ),
@@ -408,7 +408,7 @@ class _ConsumptionChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(
-        color: context.colors.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: context.colors.divider),
       ),
@@ -634,7 +634,7 @@ class _RecordTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.colors.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.colors.divider),
       ),
@@ -706,7 +706,7 @@ class _Message extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: context.colors.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: context.colors.divider),
       ),
