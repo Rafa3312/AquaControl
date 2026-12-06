@@ -17,12 +17,12 @@ class AlertDetailScreen extends StatelessWidget {
     final item = notif.items.where((n) => n.id == notificationId).firstOrNull;
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
-      appBar: AppBar(backgroundColor: AppTheme.bgPrimary, title: const Text('Detalle de alerta')),
+      backgroundColor: context.colors.bgPrimary,
+      appBar: AppBar(backgroundColor: context.colors.bgPrimary, title: const Text('Detalle de alerta')),
       body: item == null
-          ? const Center(
+          ? Center(
               child: Text('Esta alerta ya no está disponible.',
-                  style: TextStyle(color: AppTheme.textMuted)))
+                  style: TextStyle(color: context.colors.textMuted)))
           : _Detail(item: item),
     );
   }
@@ -32,10 +32,10 @@ class _Detail extends StatelessWidget {
   final IrrigationNotification item;
   const _Detail({required this.item});
 
-  Color get _levelColor => switch (item.level) {
-        AlertLevel.critical => AppTheme.danger,
-        AlertLevel.warning => AppTheme.warning,
-        AlertLevel.info => AppTheme.primary,
+  Color _levelColor(BuildContext context) => switch (item.level) {
+        AlertLevel.critical => context.colors.danger,
+        AlertLevel.warning => context.colors.warning,
+        AlertLevel.info => context.colors.primary,
       };
 
   @override
@@ -48,9 +48,9 @@ class _Detail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: _levelColor.withValues(alpha: 0.10),
+            color: _levelColor(context).withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _levelColor.withValues(alpha: 0.5)),
+            border: Border.all(color: _levelColor(context).withValues(alpha: 0.5)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,24 +60,24 @@ class _Detail extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: _levelColor,
+                      color: _levelColor(context),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       AlertCatalog.levelLabel(item.level),
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                          color: context.colors.onPrimary, fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                   ),
                   const Spacer(),
                   if (item.resolved)
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 18),
+                        Icon(Icons.check_circle_rounded, color: context.colors.success, size: 18),
                         SizedBox(width: 6),
                         Text('Resuelta',
                             style: TextStyle(
-                                color: AppTheme.success, fontSize: 12, fontWeight: FontWeight.w700)),
+                                color: context.colors.success, fontSize: 12, fontWeight: FontWeight.w700)),
                       ],
                     ),
                 ],
@@ -85,14 +85,14 @@ class _Detail extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 info?.name ?? item.title,
-                style: const TextStyle(
-                    color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                    color: context.colors.textPrimary, fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               Text(
                 '${item.kind == NotificationKind.fail || item.kind == NotificationKind.sensor ? '${item.zoneName} · ' : ''}'
                 '${formatWhen(item.createdAt)}',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
               ),
             ],
           ),
@@ -102,7 +102,7 @@ class _Detail extends StatelessWidget {
           const _Heading('QUÉ PASÓ'),
           const SizedBox(height: 8),
           Text(info.whatHappened,
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14, height: 1.5)),
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 14, height: 1.5)),
           const SizedBox(height: 20),
           const _Heading('QUÉ HACER'),
           const SizedBox(height: 8),
@@ -113,11 +113,11 @@ class _Detail extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${i + 1}. ',
-                      style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w700)),
                   Expanded(
                     child: Text(info.steps[i],
-                        style: const TextStyle(
-                            color: AppTheme.textSecondary, fontSize: 14, height: 1.4)),
+                        style: TextStyle(
+                            color: context.colors.textSecondary, fontSize: 14, height: 1.4)),
                   ),
                 ],
               ),
@@ -153,8 +153,8 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: const TextStyle(
-          color: AppTheme.textSecondary,
+        style: TextStyle(
+          color: context.colors.textSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,

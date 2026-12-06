@@ -482,8 +482,14 @@ class DeviceProvider extends ChangeNotifier {
     try {
       final res = await canal.consultarEstado();
       if (res != null) {
-        _valveOpen = res['valve'] == true;
-        notifyListeners();
+        // Solo se avisa si algo cambió: quien escucha (IrrigationProvider)
+        // vuelve a consultar el estado al recibir un aviso, y avisar siempre
+        // formaba un ciclo sin fin de consultas.
+        final abierta = res['valve'] == true;
+        if (abierta != _valveOpen) {
+          _valveOpen = abierta;
+          notifyListeners();
+        }
       }
       return res;
     } catch (_) { return null; }

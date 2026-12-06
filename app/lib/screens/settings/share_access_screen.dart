@@ -43,12 +43,15 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
   }
 
   Future<void> _invite() async {
+    final address = _email.text.trim();
+    final sent = context.trRead('share.sent', {'email': address});
     setState(() => _busy = true);
-    final error = await context.read<AccessProvider>().invite(_email.text);
+    final error = await context.read<AccessProvider>().invite(address);
     if (!mounted) return;
     setState(() => _busy = false);
     if (error == null) {
       _email.clear();
+      _snack(sent);
     } else {
       _snack(_inviteError(error));
     }
@@ -59,15 +62,15 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
+        backgroundColor: context.colors.bgCard,
         title: Text(ctx.tr('share.revokeTitle')),
         content: Text(ctx.tr('share.revokeBody', {'email': guest.email}),
-            style: const TextStyle(color: AppTheme.textSecondary, height: 1.4)),
+            style: TextStyle(color: context.colors.textSecondary, height: 1.4)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('reports.cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.tr('share.revoke'), style: const TextStyle(color: AppTheme.danger)),
+            child: Text(ctx.tr('share.revoke'), style: TextStyle(color: context.colors.danger)),
           ),
         ],
       ),
@@ -102,8 +105,8 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
     final access = context.watch<AccessProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
-      appBar: AppBar(backgroundColor: AppTheme.bgPrimary, title: Text(context.tr('share.title'))),
+      backgroundColor: context.colors.bgPrimary,
+      appBar: AppBar(backgroundColor: context.colors.bgPrimary, title: Text(context.tr('share.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -112,15 +115,15 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
               margin: const EdgeInsets.only(bottom: 20),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.warning.withValues(alpha: 0.10),
+                color: context.colors.warning.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.warning.withValues(alpha: 0.5)),
+                border: Border.all(color: context.colors.warning.withValues(alpha: 0.5)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(context.tr('share.verifyCard'),
-                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4)),
+                      style: TextStyle(color: context.colors.textSecondary, fontSize: 13, height: 1.4)),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -143,7 +146,7 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
             const SizedBox(height: 20),
           ],
           Text(context.tr('share.intro'),
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.5)),
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 13, height: 1.5)),
           const SizedBox(height: 16),
           TextField(
             controller: _email,
@@ -151,15 +154,19 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
             decoration: InputDecoration(labelText: context.tr('share.email')),
           ),
           const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: _busy || !access.signedIn ? null : _invite,
-            icon: const Icon(Icons.send_rounded),
-            label: Text(context.tr('share.send')),
+          // sin un correo escrito no hay nada que enviar
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _email,
+            builder: (context, value, _) => ElevatedButton.icon(
+              onPressed: _busy || !access.signedIn || value.text.trim().isEmpty ? null : _invite,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(context.tr('share.send')),
+            ),
           ),
           const SizedBox(height: 28),
           _Label(context.tr('share.users')),
           if (access.guests.isEmpty)
-            Text(context.tr('share.none'), style: const TextStyle(color: AppTheme.textMuted, fontSize: 13))
+            Text(context.tr('share.none'), style: TextStyle(color: context.colors.textMuted, fontSize: 13))
           else
             for (final g in access.guests)
               _Tile(
@@ -167,12 +174,12 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
                 subtitle: context.tr(g.status == ShareStatus.active ? 'share.active' : 'share.pending'),
                 trailing: TextButton(
                   onPressed: () => _revoke(g),
-                  child: Text(context.tr('share.revoke'), style: const TextStyle(color: AppTheme.danger)),
+                  child: Text(context.tr('share.revoke'), style: TextStyle(color: context.colors.danger)),
                 ),
               ),
           const SizedBox(height: 24),
           Text(context.tr('share.rotateHelp'),
-              style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.4)),
+              style: TextStyle(color: context.colors.textMuted, fontSize: 12, height: 1.4)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: access.signedIn && !access.isGuest ? _rotate : null,
@@ -194,17 +201,17 @@ class _GuestCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 20),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppTheme.primary.withValues(alpha: 0.10),
+          color: context.colors.primary.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.primary.withValues(alpha: 0.5)),
+          border: Border.all(color: context.colors.primary.withValues(alpha: 0.5)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.group_rounded, color: AppTheme.primary),
+            Icon(Icons.group_rounded, color: context.colors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(context.tr('share.guestMode', {'owner': access.controlOwnerName}),
-                  style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
             ),
             TextButton(onPressed: access.leave, child: Text(context.tr('share.leave'))),
           ],
@@ -220,8 +227,8 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(text,
-            style: const TextStyle(
-                color: AppTheme.textSecondary,
+            style: TextStyle(
+                color: context.colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8)),
@@ -239,9 +246,9 @@ class _Tile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         decoration: BoxDecoration(
-          color: AppTheme.bgCard,
+          color: context.colors.bgCard,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.divider),
+          border: Border.all(color: context.colors.divider),
         ),
         child: Row(
           children: [
@@ -249,9 +256,9 @@ class _Tile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
+                  Text(title, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
                   if (subtitle != null)
-                    Text(subtitle!, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                    Text(subtitle!, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
                 ],
               ),
             ),

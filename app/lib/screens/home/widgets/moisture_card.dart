@@ -5,6 +5,7 @@ import '../../../providers/irrigation_provider.dart';
 import '../../../providers/schedule_provider.dart';
 import '../../../providers/smart_irrigation_provider.dart';
 import '../../../theme/app_theme.dart';
+import '../../../theme/glass.dart';
 import '../../smart/smart_irrigation_screen.dart';
 
 /// Tarjeta del Dashboard con la humedad del suelo de la zona seleccionada
@@ -15,11 +16,11 @@ class MoistureCard extends StatelessWidget {
 
   const MoistureCard({super.key, required this.zone, required this.zoneName});
 
-  static Color colorFor(MoistureLevel? level) => switch (level) {
-        MoistureLevel.dry => AppTheme.warning,
-        MoistureLevel.moist => AppTheme.success,
-        MoistureLevel.saturated => AppTheme.primary,
-        null => AppTheme.textMuted,
+  static Color colorFor(AppColors colors, MoistureLevel? level) => switch (level) {
+        MoistureLevel.dry => colors.warning,
+        MoistureLevel.moist => colors.success,
+        MoistureLevel.saturated => colors.primary,
+        null => colors.textMuted,
       };
 
   @override
@@ -32,15 +33,11 @@ class MoistureCard extends StatelessWidget {
     final reading = runtime.moisture;
     final settings = smart.settingsFor(zone);
     final schedule = sched.activeScheduleFor(zone);
-    final color = colorFor(reading?.level);
+    final color = colorFor(context.colors, reading?.level);
     final hasValue = reading != null && reading.valid;
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
-      ),
+      decoration: GlassStyle.decoration(context.colors, radius: 20),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,10 +58,10 @@ class MoistureCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Humedad del suelo',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: context.colors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                       ),
@@ -80,7 +77,7 @@ class MoistureCard extends StatelessWidget {
               Text(
                 hasValue ? '${reading.percent}%' : '--',
                 style: TextStyle(
-                  color: hasValue ? AppTheme.textPrimary : AppTheme.textMuted,
+                  color: hasValue ? context.colors.textPrimary : context.colors.textMuted,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                 ),
@@ -93,14 +90,14 @@ class MoistureCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: hasValue ? reading.percent / 100 : 0,
               minHeight: 8,
-              backgroundColor: AppTheme.bgCardLight,
+              backgroundColor: context.colors.bgCardLight,
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
           const SizedBox(height: 14),
           _InfoRow(
             icon: settings.enabled ? Icons.auto_mode_rounded : Icons.do_not_disturb_on_outlined,
-            color: settings.enabled ? AppTheme.success : AppTheme.textMuted,
+            color: settings.enabled ? context.colors.success : context.colors.textMuted,
             text: settings.enabled
                 ? 'Riego inteligente activo · umbral ${settings.threshold}%'
                 : 'Riego inteligente apagado',
@@ -108,14 +105,14 @@ class MoistureCard extends StatelessWidget {
           if (settings.enabled && schedule != null && reading != null)
             _InfoRow(
               icon: Icons.schedule_rounded,
-              color: AppTheme.textSecondary,
+              color: context.colors.textSecondary,
               text: 'Si riega a las ${schedule.timeLabel}: '
                   '${smart.preview(zone, reading, schedule.durationMinutes).message}',
             ),
           if (runtime.lastSmart != null)
             _InfoRow(
               icon: Icons.history_rounded,
-              color: AppTheme.textSecondary,
+              color: context.colors.textSecondary,
               text: 'Último riego'
                   '${runtime.lastSmart!.at != null ? ' (${runtime.lastSmart!.at})' : ''}: '
                   '${runtime.lastSmart!.message}',
@@ -130,7 +127,7 @@ class MoistureCard extends StatelessWidget {
               ),
               icon: const Icon(Icons.tune_rounded, size: 18),
               label: const Text('Configurar'),
-              style: TextButton.styleFrom(foregroundColor: AppTheme.primary),
+              style: TextButton.styleFrom(foregroundColor: context.colors.primary),
             ),
           ),
         ],
@@ -156,7 +153,7 @@ class _InfoRow extends StatelessWidget {
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            child: Text(text, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
           ),
         ],
       ),

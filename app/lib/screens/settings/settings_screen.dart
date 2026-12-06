@@ -24,8 +24,8 @@ class SettingsScreen extends StatelessWidget {
     final device = context.watch<DeviceProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
-      appBar: AppBar(backgroundColor: AppTheme.bgPrimary, title: Text(context.tr('settings.title'))),
+      backgroundColor: context.colors.bgPrimary,
+      appBar: AppBar(backgroundColor: context.colors.bgPrimary, title: Text(context.tr('settings.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -33,14 +33,14 @@ class SettingsScreen extends StatelessWidget {
           _Card(
             children: [
               ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: AppTheme.primary,
-                  child: Icon(Icons.person_rounded, color: Colors.white),
+                leading: CircleAvatar(
+                  backgroundColor: context.colors.primary,
+                  child: Icon(Icons.person_rounded, color: context.colors.onPrimary),
                 ),
                 title: Text(auth.userName ?? '—',
-                    style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w700)),
                 subtitle: Text(auth.userEmail ?? '',
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                    style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
               ),
             ],
           ),
@@ -48,13 +48,24 @@ class SettingsScreen extends StatelessWidget {
           _Label(context.tr('settings.preferences')),
           _Card(
             children: [
+              _Choice<ThemeMode>(
+                title: context.tr('settings.appearance'),
+                value: prefs.themeMode,
+                options: {
+                  ThemeMode.light: context.tr('settings.light'),
+                  ThemeMode.dark: context.tr('settings.dark'),
+                  ThemeMode.system: context.tr('settings.system'),
+                },
+                onChanged: prefs.setThemeMode,
+              ),
+              Divider(height: 1, color: context.colors.divider),
               _Choice<AppLanguage>(
                 title: context.tr('settings.language'),
                 value: prefs.language,
                 options: {for (final l in AppLanguage.values) l: AppStrings.languageName(l)},
                 onChanged: prefs.setLanguage,
               ),
-              const Divider(height: 1, color: AppTheme.divider),
+              Divider(height: 1, color: context.colors.divider),
               _Choice<VolumeUnit>(
                 title: context.tr('settings.units'),
                 subtitle: context.tr('settings.unitsHelp'),
@@ -65,7 +76,7 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onChanged: prefs.setUnits,
               ),
-              const Divider(height: 1, color: AppTheme.divider),
+              Divider(height: 1, color: context.colors.divider),
               _Choice<bool>(
                 title: context.tr('channel.title'),
                 subtitle: context.tr('channel.help'),
@@ -76,7 +87,7 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onChanged: device.usarSimulador,
               ),
-              const Divider(height: 1, color: AppTheme.divider),
+              Divider(height: 1, color: context.colors.divider),
               _Link(
                 icon: Icons.notifications_none_rounded,
                 title: context.tr('settings.notifications'),
@@ -94,14 +105,14 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: context.tr('settings.sharingHelp'),
                 page: const ShareAccessScreen(),
               ),
-              const Divider(height: 1, color: AppTheme.divider),
+              Divider(height: 1, color: context.colors.divider),
               _Link(
                 icon: Icons.backup_rounded,
                 title: context.tr('settings.backup'),
                 subtitle: context.tr('settings.backupHelp'),
                 page: const BackupScreen(),
               ),
-              const Divider(height: 1, color: AppTheme.divider),
+              Divider(height: 1, color: context.colors.divider),
               _Link(
                 icon: Icons.badge_outlined,
                 title: context.tr('settings.myData'),
@@ -124,8 +135,8 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(text,
-            style: const TextStyle(
-                color: AppTheme.textSecondary,
+            style: TextStyle(
+                color: context.colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8)),
@@ -139,9 +150,9 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-          color: AppTheme.bgCard,
+          color: context.colors.bgCard,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppTheme.divider),
+          border: Border.all(color: context.colors.divider),
         ),
         child: Column(children: children),
       );
@@ -156,10 +167,10 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: Icon(icon, color: AppTheme.primary),
-        title: Text(title, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
+        leading: Icon(icon, color: context.colors.primary),
+        title: Text(title, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
+        subtitle: Text(subtitle, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
+        trailing: Icon(Icons.chevron_right_rounded, color: context.colors.textMuted),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
       );
 }
@@ -184,10 +195,10 @@ class _Choice<T> extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
+            Text(title, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
-              Text(subtitle!, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              Text(subtitle!, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
             ],
             const SizedBox(height: 12),
             SegmentedButton<T>(

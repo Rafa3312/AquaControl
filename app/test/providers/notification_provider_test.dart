@@ -190,6 +190,19 @@ void main() {
     provider.dispose();
   });
 
+  test('el mensaje de error dice la causa real, no siempre "revisa tu conexión"', () {
+    String msg(Object e) => NotificationProvider.enableErrorMessage(e);
+    session.stream.listen((_) {}); // el tearDown cierra el controlador
+
+    expect(msg(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+        contains('reglas'));
+    expect(msg(Exception('[firebase_messaging/unknown] java.io.IOException: SERVICE_NOT_AVAILABLE')),
+        contains('Google Play Services'));
+    expect(msg(FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')), contains('conexión'));
+    expect(msg(TimeoutException('x')), contains('conexión'));
+    expect(msg(StateError('raro')), contains('Inténtalo de nuevo'));
+  });
+
   test('en iOS (sin APNs) no se pide permiso', () async {
     // Arrange
     final provider = build(supported: false);

@@ -17,6 +17,10 @@ class FakeDevice extends ChangeNotifier implements DeviceProvider {
   @override
   bool get isConnected => connected;
 
+  @override
+  bool get simulando => simulated;
+  bool simulated = false;
+
   /// Simula que el teléfono se conecta o desconecta del programador.
   void setConnected(bool value) {
     connected = value;

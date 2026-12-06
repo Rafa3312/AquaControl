@@ -43,6 +43,12 @@ flutter:
   assets:
     - assets/video/splash_video.mp4
 
+  # Tipografía Manrope, variable (licencia OFL, junto al archivo)
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true

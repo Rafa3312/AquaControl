@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/glass.dart';
+import '../theme/motion.dart';
 import '../l10n/tr.dart';
-import '../providers/auth_provider.dart';
 import 'home/home_tab.dart';
 import 'programs/programs_tab.dart';
 import 'zones/zones_tab.dart';
@@ -27,24 +27,39 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
+    final destinations = [
+      NavDestination(Icons.water_drop_outlined, Icons.water_drop_rounded, context.tr('nav.home')),
+      NavDestination(Icons.grid_view_outlined, Icons.grid_view_rounded, context.tr('nav.zones')),
+      NavDestination(Icons.schedule_outlined, Icons.schedule_rounded, context.tr('nav.programs')),
+      NavDestination(Icons.bar_chart_outlined, Icons.bar_chart_rounded, context.tr('nav.reports')),
+    ];
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppTheme.navBg,
-      ),
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: AppTheme.bgPrimary,
-        drawer: const ProfileDrawer(),
-        // Pasar el callback para abrir drawer a las tabs que lo necesiten
-        body: _TabsWrapper(
-          currentIndex: _currentIndex,
-          tabs: _tabs,
-          onAvatarTap: openDrawer,
-        ),
-        bottomNavigationBar: _BottomNav(
-          currentIndex: _currentIndex,
-          onTap: (i) => setState(() => _currentIndex = i),
+      value: AppTheme.overlay(c),
+      child: AmbientBackground(
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: Colors.transparent,
+          extendBody: true,
+          drawer: const ProfileDrawer(),
+          // Las pantallas dejan ver el fondo de cristal: sin color propio
+          body: Theme(
+            data: Theme.of(context).copyWith(
+              scaffoldBackgroundColor: Colors.transparent,
+              appBarTheme: Theme.of(context).appBarTheme.copyWith(backgroundColor: c.bgPrimary.withAlpha(214)),
+            ),
+            child: _TabsWrapper(
+              currentIndex: _currentIndex,
+              tabs: _tabs,
+              onAvatarTap: openDrawer,
+            ),
+          ),
+          bottomNavigationBar: GlassNavBar(
+            index: _currentIndex,
+            items: destinations,
+            onChanged: (i) => setState(() => _currentIndex = i),
+          ),
         ),
       ),
     );
@@ -67,7 +82,7 @@ class _TabsWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppDrawerCallback(
       onOpen: onAvatarTap,
-      child: IndexedStack(index: currentIndex, children: tabs),
+      child: TabSwitcher(index: currentIndex, children: tabs),
     );
   }
 }
@@ -83,125 +98,4 @@ class AppDrawerCallback extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppDrawerCallback old) => onOpen != old.onOpen;
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Bottom Navigation Bar estilo Spotify
-// ══════════════════════════════════════════════════════════════════════════════
-
-class _BottomNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const _BottomNav({required this.currentIndex, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.navBg,
-        border: Border(top: BorderSide(color: AppTheme.divider, width: 0.5)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Icons.water_drop_outlined,
-                activeIcon: Icons.water_drop_rounded,
-                label: context.tr('nav.home'),
-                index: 0,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.grid_view_outlined,
-                activeIcon: Icons.grid_view_rounded,
-                label: context.tr('nav.zones'),
-                index: 1,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.calendar_month_outlined,
-                activeIcon: Icons.calendar_month_rounded,
-                label: context.tr('nav.programs'),
-                index: 2,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.bar_chart_outlined,
-                activeIcon: Icons.bar_chart_rounded,
-                label: context.tr('nav.reports'),
-                index: 3,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final int index;
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.index,
-    required this.currentIndex,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isActive = currentIndex == index;
-
-    return GestureDetector(
-      onTap: () => onTap(index),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppTheme.primary.withOpacity(0.12)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isActive ? activeIcon : icon,
-              color: isActive ? AppTheme.primary : AppTheme.textMuted,
-              size: 24,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isActive ? AppTheme.primary : AppTheme.textMuted,
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

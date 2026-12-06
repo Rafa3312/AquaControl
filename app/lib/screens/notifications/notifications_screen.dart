@@ -15,9 +15,9 @@ class NotificationsScreen extends StatelessWidget {
     final notif = context.watch<NotificationProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         title: const Text('Notificaciones'),
       ),
       body: ListView(
@@ -25,10 +25,10 @@ class NotificationsScreen extends StatelessWidget {
         children: [
           _ConsentCard(notif: notif),
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'AVISOS RECIENTES',
             style: TextStyle(
-              color: AppTheme.textSecondary,
+              color: context.colors.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -36,13 +36,13 @@ class NotificationsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (notif.items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(
                 child: Text(
                   'Aún no hay avisos. Aparecerán aquí cuando una zona\ninicie, termine o falle.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.textMuted, fontSize: 13, height: 1.5),
+                  style: TextStyle(color: context.colors.textMuted, fontSize: 13, height: 1.5),
                 ),
               ),
             )
@@ -55,7 +55,7 @@ class NotificationsScreen extends StatelessWidget {
                 background: Container(
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 20),
-                  child: const Icon(Icons.delete_outline_rounded, color: AppTheme.danger),
+                  child: Icon(Icons.delete_outline_rounded, color: context.colors.danger),
                 ),
                 child: _NotificationTile(item: n),
               ),
@@ -74,9 +74,9 @@ class _ConsentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.bgCard,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,26 +87,26 @@ class _ConsentCard extends StatelessWidget {
                 notif.enabled
                     ? Icons.notifications_active_rounded
                     : Icons.notifications_off_outlined,
-                color: notif.enabled ? AppTheme.primary : AppTheme.textMuted,
+                color: notif.enabled ? context.colors.primary : context.colors.textMuted,
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Avisos en este teléfono',
                   style: TextStyle(
-                      color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
+                      color: context.colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               if (notif.busy)
-                const SizedBox(
+                SizedBox(
                   width: 22,
                   height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.primary),
                 )
               else
                 Switch(
                   value: notif.enabled,
-                  activeColor: AppTheme.primary,
+                  activeColor: context.colors.primary,
                   onChanged: notif.supported ? (on) => _toggle(context, on) : null,
                 ),
             ],
@@ -118,7 +118,7 @@ class _ConsentCard extends StatelessWidget {
                     'aunque la app esté cerrada.'
                 : 'Las notificaciones push en iOS aún no están disponibles: requieren una '
                     'clave APNs de Apple Developer. Puedes consultar los avisos en esta lista.',
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+            style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4),
           ),
         ],
       ),
@@ -134,20 +134,20 @@ class _ConsentCard extends StatelessWidget {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
-        title: const Text('Activar notificaciones',
-            style: TextStyle(color: AppTheme.textPrimary)),
-        content: const Text(
+        backgroundColor: context.colors.bgCard,
+        title: Text('Activar notificaciones',
+            style: TextStyle(color: context.colors.textPrimary)),
+        content: Text(
           'Para enviarte los avisos guardaremos un identificador de este teléfono '
           '(token de notificaciones) en tu cuenta. Solo se usa para avisarte del '
           'riego de tus zonas y puedes desactivarlo cuando quieras; al hacerlo, '
           'el identificador se elimina.',
-          style: TextStyle(color: AppTheme.textSecondary, height: 1.5),
+          style: TextStyle(color: context.colors.textSecondary, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ahora no', style: TextStyle(color: AppTheme.textSecondary)),
+            child: Text('Ahora no', style: TextStyle(color: context.colors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -171,17 +171,17 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (item.kind) {
-      NotificationKind.fail  => (Icons.warning_amber_rounded, AppTheme.danger),
-      NotificationKind.end   => (Icons.check_circle_outline_rounded, AppTheme.primary),
-      NotificationKind.start => (Icons.water_drop_rounded, AppTheme.success),
-      NotificationKind.skip  => (Icons.grass_rounded, AppTheme.accent),
-      NotificationKind.reduce => (Icons.opacity_rounded, AppTheme.warning),
-      NotificationKind.sensor => (Icons.sensors_off_rounded, AppTheme.danger),
-      NotificationKind.postpone => (Icons.umbrella_rounded, AppTheme.accent),
-      NotificationKind.cancel => (Icons.block_rounded, AppTheme.warning),
-      NotificationKind.rainSensor => (Icons.sensors_off_rounded, AppTheme.danger),
-      NotificationKind.offline => (Icons.wifi_off_rounded, AppTheme.danger),
-      NotificationKind.online => (Icons.wifi_rounded, AppTheme.success),
+      NotificationKind.fail  => (Icons.warning_amber_rounded, context.colors.danger),
+      NotificationKind.end   => (Icons.check_circle_outline_rounded, context.colors.primary),
+      NotificationKind.start => (Icons.water_drop_rounded, context.colors.success),
+      NotificationKind.skip  => (Icons.grass_rounded, context.colors.accent),
+      NotificationKind.reduce => (Icons.opacity_rounded, context.colors.warning),
+      NotificationKind.sensor => (Icons.sensors_off_rounded, context.colors.danger),
+      NotificationKind.postpone => (Icons.umbrella_rounded, context.colors.accent),
+      NotificationKind.cancel => (Icons.block_rounded, context.colors.warning),
+      NotificationKind.rainSensor => (Icons.sensors_off_rounded, context.colors.danger),
+      NotificationKind.offline => (Icons.wifi_off_rounded, context.colors.danger),
+      NotificationKind.online => (Icons.wifi_rounded, context.colors.success),
     };
 
     final highlight = item.needsAttention;
@@ -197,10 +197,10 @@ class _NotificationTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: highlight ? AppTheme.danger.withValues(alpha: 0.10) : AppTheme.bgCard,
+        color: highlight ? context.colors.danger.withValues(alpha: 0.10) : context.colors.bgCard,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: highlight ? AppTheme.danger.withValues(alpha: 0.5) : AppTheme.divider,
+          color: highlight ? context.colors.danger.withValues(alpha: 0.5) : context.colors.divider,
         ),
       ),
       child: Row(
@@ -214,19 +214,19 @@ class _NotificationTile extends StatelessWidget {
               children: [
                 Text(item.title,
                     style: TextStyle(
-                        color: highlight ? AppTheme.danger : AppTheme.textPrimary,
+                        color: highlight ? context.colors.danger : context.colors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 14)),
                 if (item.body.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(item.body,
-                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                      style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
                 ],
                 const SizedBox(height: 6),
                 Text(
                   '${item.manual ? 'Manual' : 'Programado'} · ${_when(item.createdAt)}'
                   '${item.isFailure ? (item.resolved ? ' · Resuelta' : ' · Toca para ver qué hacer') : ''}',
-                  style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                  style: TextStyle(color: context.colors.textMuted, fontSize: 11),
                 ),
               ],
             ),

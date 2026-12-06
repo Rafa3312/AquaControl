@@ -61,9 +61,9 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
@@ -89,16 +89,16 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
           height: 100,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppTheme.success.withOpacity(0.15),
+            color: context.colors.success.withOpacity(0.15),
           ),
-          child: const Icon(Icons.check_circle_rounded,
-              color: AppTheme.success, size: 56),
+          child: Icon(Icons.check_circle_rounded,
+              color: context.colors.success, size: 56),
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           '¡WiFi guardado!',
           style: TextStyle(
-              color: AppTheme.textPrimary,
+              color: context.colors.textPrimary,
               fontSize: 24,
               fontWeight: FontWeight.w800),
         ),
@@ -106,16 +106,16 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.bgCard,
+            color: context.colors.bgCard,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.divider),
+            border: Border.all(color: context.colors.divider),
           ),
-          child: const Column(
+          child: Column(
             children: [
               Text(
                 'Próximos pasos',
                 style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: context.colors.textPrimary,
                     fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 14),
@@ -147,19 +147,19 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppTheme.primary.withOpacity(0.1),
+            color: context.colors.primary.withOpacity(0.1),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.primary.withOpacity(0.3)),
+            border: Border.all(color: context.colors.primary.withOpacity(0.3)),
           ),
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.wifi_tethering_rounded,
-                  color: AppTheme.primary, size: 22),
+                  color: context.colors.primary, size: 22),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Tu celular está conectado al dispositivo en modo configuración. Ingresa tu WiFi de casa.',
-                  style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, height: 1.4),
+                  style: TextStyle(color: context.colors.textPrimary, fontSize: 13, height: 1.4),
                 ),
               ),
             ],
@@ -172,32 +172,32 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppTheme.danger.withOpacity(0.12),
+              color: context.colors.danger.withOpacity(0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline,
-                    color: AppTheme.danger, size: 18),
+                Icon(Icons.error_outline,
+                    color: context.colors.danger, size: 18),
                 const SizedBox(width: 10),
                 Expanded(child: Text(_error!,
-                    style: const TextStyle(color: AppTheme.danger, fontSize: 13))),
+                    style: TextStyle(color: context.colors.danger, fontSize: 13))),
               ],
             ),
           ),
           const SizedBox(height: 16),
         ],
 
-        const Text('Nombre de tu red WiFi (SSID)',
+        Text('Nombre de tu red WiFi (SSID)',
             style: TextStyle(
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5)),
         const SizedBox(height: 8),
         TextField(
           controller: _ssidCtrl,
-          style: const TextStyle(color: AppTheme.textPrimary),
+          style: TextStyle(color: context.colors.textPrimary),
           decoration: const InputDecoration(
             hintText: 'MiRedWiFi',
             prefixIcon: Icon(Icons.wifi_rounded),
@@ -206,9 +206,9 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
 
         const SizedBox(height: 16),
 
-        const Text('Contraseña WiFi',
+        Text('Contraseña WiFi',
             style: TextStyle(
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5)),
@@ -216,7 +216,7 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
         TextField(
           controller: _passCtrl,
           obscureText: _obscure,
-          style: const TextStyle(color: AppTheme.textPrimary),
+          style: TextStyle(color: context.colors.textPrimary),
           decoration: InputDecoration(
             hintText: 'Mínimo 8 caracteres',
             prefixIcon: const Icon(Icons.lock_outline),
@@ -234,17 +234,17 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppTheme.bgCard,
+            color: context.colors.bgCard,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.lock_outlined, color: AppTheme.success, size: 16),
+              Icon(Icons.lock_outlined, color: context.colors.success, size: 16),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'La contraseña se cifra antes de guardarse en el dispositivo',
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                  style: TextStyle(color: context.colors.textSecondary, fontSize: 11),
                 ),
               ),
             ],
@@ -258,10 +258,10 @@ class _WifiSetupScreenState extends State<WifiSetupScreen> {
           child: ElevatedButton(
             onPressed: _loading ? null : _submit,
             child: _loading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22, height: 22,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                        strokeWidth: 2, color: context.colors.onPrimary))
                 : const Text('Guardar y reiniciar dispositivo'),
           ),
         ),
@@ -284,12 +284,12 @@ class _Step extends StatelessWidget {
           width: 22, height: 22,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppTheme.primary.withOpacity(0.2),
+            color: context.colors.primary.withOpacity(0.2),
           ),
           alignment: Alignment.center,
           child: Text(num,
-              style: const TextStyle(
-                  color: AppTheme.primary,
+              style: TextStyle(
+                  color: context.colors.primary,
                   fontSize: 11,
                   fontWeight: FontWeight.w700)),
         ),
@@ -297,7 +297,7 @@ class _Step extends StatelessWidget {
         Expanded(
           child: Text(text,
               textAlign: TextAlign.left,
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.5)),
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 13, height: 1.5)),
         ),
       ],
     );

@@ -33,14 +33,6 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppTheme.navBg,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
 
   runApp(const AquaControlApp());
 }
@@ -99,11 +91,16 @@ class _AquaControlAppState extends State<AquaControlApp>
     FirebaseMessaging.onMessage.listen((message) {
       final n = message.notification;
       if (n == null) return;
+      final messenger = _messengerKey.currentState;
+      if (messenger == null) return;
       final isFailure =
           const ['fail', 'sensor', 'rainsensor'].contains(message.data['type']);
-      _messengerKey.currentState?.showSnackBar(SnackBar(
-        backgroundColor: isFailure ? AppTheme.danger : AppTheme.bgCardLight,
-        content: Text('${n.title ?? 'AquaControl'}\n${n.body ?? ''}'),
+      // los colores salen del tema que está en pantalla (claro u oscuro)
+      final colors = messenger.context.colors;
+      messenger.showSnackBar(SnackBar(
+        backgroundColor: isFailure ? colors.danger : colors.bgCardLight,
+        content: Text('${n.title ?? 'AquaControl'}\n${n.body ?? ''}',
+            style: TextStyle(color: isFailure ? colors.onPrimary : colors.textPrimary)),
       ));
     });
   }
@@ -150,16 +147,23 @@ class _AquaControlAppState extends State<AquaControlApp>
         ChangeNotifierProvider(create: (_) => ForecastProvider()..load()),
         ChangeNotifierProvider.value(value: _smartProvider),
       ],
-      child: MaterialApp(
-        title: 'AquaControl',
-        scaffoldMessengerKey: _messengerKey,
-        theme: AppTheme.darkTheme,
-        home: VideoSplash(),
-        debugShowCheckedModeBanner: false,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.noScaling),
-          child: child!,
+      child: Consumer<PreferencesProvider>(
+        builder: (context, prefs, _) => MaterialApp(
+          title: 'AquaControl',
+          scaffoldMessengerKey: _messengerKey,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: prefs.themeMode,
+          home: VideoSplash(),
+          debugShowCheckedModeBanner: false,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.noScaling),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: AppTheme.overlay(context.colors),
+              child: child!,
+            ),
+          ),
         ),
       ),
     );

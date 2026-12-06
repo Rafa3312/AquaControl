@@ -117,11 +117,15 @@ class IrrigationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _wasConnected = false;
+
   void _onDeviceChanged() {
-    if (_device?.isConnected == true) {
-      // Al reconectar, sincronizar estado inmediatamente
-      syncStatus();
-    }
+    final connected = _device?.isConnected == true;
+    // Solo al pasar a conectado se sincroniza de inmediato; los demás avisos
+    // del programador (por ejemplo, el estado de la válvula) no vuelven a
+    // consultarlo.
+    if (connected && !_wasConnected) syncStatus();
+    _wasConnected = connected;
     notifyListeners();
   }
 

@@ -22,11 +22,11 @@ class ReportsTab extends StatelessWidget {
     final stats = history.stats;
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            backgroundColor: AppTheme.bgPrimary,
+            backgroundColor: context.colors.bgPrimary,
             floating: true,
             snap: true,
             elevation: 0,
@@ -35,7 +35,7 @@ class ReportsTab extends StatelessWidget {
             actions: [
               PopupMenuButton<bool>(
                 tooltip: 'Más opciones',
-                color: AppTheme.bgCard,
+                color: context.colors.bgCard,
                 icon: const Icon(Icons.more_vert_rounded),
                 onSelected: (on) => on ? history.enableDemo() : history.disableDemo(),
                 itemBuilder: (_) => [
@@ -48,7 +48,7 @@ class ReportsTab extends StatelessWidget {
             ],
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 if (history.demo) ...[
@@ -75,9 +75,6 @@ class ReportsTab extends StatelessWidget {
   }
 }
 
-// Color de cada zona en la gráfica y la lista
-Color _zoneColor(int zone) => zone == 1 ? AppTheme.primary : AppTheme.accent;
-
 /// Aviso de que se están viendo datos simulados (demostración del Sprint 8).
 class _DemoBanner extends StatelessWidget {
   final VoidCallback onExit;
@@ -88,18 +85,18 @@ class _DemoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
-        color: AppTheme.warning.withValues(alpha: 0.12),
+        color: context.colors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.warning.withValues(alpha: 0.5)),
+        border: Border.all(color: context.colors.warning.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.science_outlined, color: AppTheme.warning, size: 20),
+          Icon(Icons.science_outlined, color: context.colors.warning, size: 20),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
               'Modo demostración: datos simulados de 6 meses. No son tus riegos reales.',
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4),
             ),
           ),
           TextButton(onPressed: onExit, child: const Text('Salir', style: TextStyle(fontSize: 12))),
@@ -178,14 +175,14 @@ class _Chip extends StatelessWidget {
         margin: const EdgeInsets.only(right: 10),
         padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: small ? 7 : 10),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.primary : AppTheme.bgCard,
+          color: selected ? context.colors.primary : context.colors.bgCard,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: selected ? AppTheme.primary : AppTheme.divider),
+          border: Border.all(color: selected ? context.colors.primary : context.colors.divider),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : AppTheme.textSecondary,
+            color: selected ? context.colors.onPrimary : context.colors.textSecondary,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
             fontSize: small ? 12 : 13,
           ),
@@ -209,21 +206,21 @@ class _SummaryRow extends StatelessWidget {
           icon: Icons.opacity_rounded,
           label: context.tr('reports.totalWater'),
           value: prefs.volume(stats.liters),
-          color: AppTheme.accent,
+          color: context.colors.accent,
         ),
         const SizedBox(width: 12),
         _SummaryCard(
           icon: Icons.repeat_rounded,
           label: context.tr('reports.runs'),
           value: '${stats.runs}',
-          color: AppTheme.primary,
+          color: context.colors.primary,
         ),
         const SizedBox(width: 12),
         _SummaryCard(
           icon: Icons.timer_outlined,
           label: context.tr('reports.totalTime'),
           value: WaterStats.formatMinutes(stats.seconds),
-          color: AppTheme.warning,
+          color: context.colors.warning,
         ),
       ],
     );
@@ -249,9 +246,9 @@ class _SummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.bgCard,
+          color: context.colors.glass,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.divider),
+          border: Border.all(color: context.colors.divider),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,15 +260,15 @@ class _SummaryCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
+                style: TextStyle(
+                  color: context.colors.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+            Text(label, style: TextStyle(color: context.colors.textMuted, fontSize: 11)),
           ],
         ),
       ),
@@ -292,7 +289,7 @@ class _EstimateNote extends StatelessWidget {
         Expanded(
           child: Text(
             context.tr('reports.estimate'),
-            style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.4),
+            style: TextStyle(color: context.colors.textMuted, fontSize: 11, height: 1.4),
           ),
         ),
         TextButton(
@@ -356,7 +353,7 @@ class _FlowDialogState extends State<_FlowDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.bgCard,
+      backgroundColor: context.colors.bgCard,
       title: Text(context.tr('reports.flowTitle')),
       content: SingleChildScrollView(
         child: Column(
@@ -366,7 +363,7 @@ class _FlowDialogState extends State<_FlowDialog> {
             Text(
               '${context.tr('reports.flowHelp', {'unit': widget.unit == VolumeUnit.gallons ? 'gal' : 'L'})} '
               '1–30 L/min.',
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             for (final z in Zones.ids)
@@ -411,9 +408,9 @@ class _ConsumptionChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,13 +420,13 @@ class _ConsumptionChart extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('reports.consumption'),
-                  style: TextStyle(color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: context.colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
               if (maxTotal > 0)
                 Text(
                   'max ${prefs.volume(maxTotal)}',
-                  style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                  style: TextStyle(color: context.colors.textMuted, fontSize: 11),
                 ),
             ],
           ),
@@ -440,7 +437,7 @@ class _ConsumptionChart extends StatelessWidget {
               child: Center(
                 child: Text(
                   context.tr('reports.noConsumption'),
-                  style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                  style: TextStyle(color: context.colors.textMuted, fontSize: 12),
                 ),
               ),
             )
@@ -472,10 +469,10 @@ class _ConsumptionChart extends StatelessWidget {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: BoxDecoration(color: _zoneColor(z), borderRadius: BorderRadius.circular(3)),
+                      decoration: BoxDecoration(color: context.colors.zone(z), borderRadius: BorderRadius.circular(3)),
                     ),
                     const SizedBox(width: 6),
-                    Text(names.nameOf(z), style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                    Text(names.nameOf(z), style: TextStyle(color: context.colors.textSecondary, fontSize: 11)),
                   ],
                 ),
             ],
@@ -513,7 +510,7 @@ class _Bar extends StatelessWidget {
                           flex: (e.value * 1000).round().clamp(1, 1 << 30),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: _zoneColor(e.key),
+                              color: context.colors.zone(e.key),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -532,7 +529,7 @@ class _Bar extends StatelessWidget {
                     child: Text(
                       bar.label,
                       maxLines: 1,
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
+                      style: TextStyle(color: context.colors.textMuted, fontSize: 9),
                     ),
                   )
                 : null,
@@ -558,7 +555,7 @@ class _HistoryList extends StatelessWidget {
       children: [
         Text(
           context.tr('reports.history'),
-          style: TextStyle(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(color: context.colors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 14),
         if (history.error != null)
@@ -579,11 +576,11 @@ class _HistoryList extends StatelessWidget {
         else ...[
           for (final r in records) _RecordTile(record: r, zoneName: names.nameOf(r.zone)),
           if (history.truncated)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Se muestran los 200 riegos más recientes. Elige un periodo más corto para ver otros.',
-                style: TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                style: TextStyle(color: context.colors.textMuted, fontSize: 11),
               ),
             ),
         ],
@@ -597,18 +594,18 @@ class _RecordTile extends StatelessWidget {
   final String zoneName;
   const _RecordTile({required this.record, required this.zoneName});
 
-  Color get _statusColor {
+  Color _statusColor(BuildContext context) {
     switch (record.outcome) {
       case IrrigationOutcome.done:
-        return AppTheme.success;
+        return context.colors.success;
       case IrrigationOutcome.reduced:
-        return AppTheme.primary;
+        return context.colors.primary;
       case IrrigationOutcome.skipped:
       case IrrigationOutcome.postponed:
       case IrrigationOutcome.cancelled:
-        return AppTheme.warning;
+        return context.colors.warning;
       case IrrigationOutcome.failed:
-        return AppTheme.danger;
+        return context.colors.danger;
     }
   }
 
@@ -637,9 +634,9 @@ class _RecordTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,10 +645,10 @@ class _RecordTile extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _statusColor.withValues(alpha: 0.15),
+              color: _statusColor(context).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_icon, color: _statusColor, size: 20),
+            child: Icon(_icon, color: _statusColor(context), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -663,7 +660,7 @@ class _RecordTile extends StatelessWidget {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: BoxDecoration(color: _zoneColor(record.zone), shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: context.colors.zone(record.zone), shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -671,22 +668,22 @@ class _RecordTile extends StatelessWidget {
                         zoneName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            color: context.colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                     ),
                     Text(
                       record.statusLabel,
-                      style: TextStyle(color: _statusColor, fontSize: 12, fontWeight: FontWeight.w700),
+                      style: TextStyle(color: _statusColor(context), fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(when, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                Text(when, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
                 const SizedBox(height: 4),
                 Text(
                   '${record.durationLabel} · ${record.reasonText}',
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+                  style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4),
                 ),
               ],
             ),
@@ -709,24 +706,24 @@ class _Message extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.glass,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       child: Column(
         children: [
-          Icon(icon, color: AppTheme.textMuted, size: 44),
+          Icon(icon, color: context.colors.textMuted, size: 44),
           const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 15, fontWeight: FontWeight.w500),
+            style: TextStyle(color: context.colors.textSecondary, fontSize: 15, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 8),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.5),
+            style: TextStyle(color: context.colors.textMuted, fontSize: 12, height: 1.5),
           ),
         ],
       ),
