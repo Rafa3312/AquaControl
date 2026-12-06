@@ -28,6 +28,14 @@
 #pragma once
 #include <Arduino.h>
 
+// false si NO hay sensores de humedad conectados: las entradas analógicas sin
+// sensor flotan y darían lecturas inventadas. Con false todas las lecturas son
+// "sin sensor" y el riego inteligente riega lo programado y avisa. Se define en
+// el .ino; aquí queda activado por omisión.
+#ifndef MOISTURE_SENSOR_ENABLED
+#define MOISTURE_SENSOR_ENABLED true
+#endif
+
 #define MOISTURE_RAW_DRY          2900   // suelo seco    -> 0 %
 #define MOISTURE_RAW_WET          1250   // suelo mojado  -> 100 %
 #define MOISTURE_SAMPLES          10     // promedio de 10 muestras
@@ -56,6 +64,7 @@ inline uint8_t moisturePercent(uint16_t raw) {
 
 // Lee el sensor conectado a [pin]: promedio de MOISTURE_SAMPLES muestras.
 inline MoistureReading moistureRead(uint8_t pin) {
+  if (!MOISTURE_SENSOR_ENABLED) return MoistureReading{false, 0, 0};
   uint32_t sum = 0;
   for (uint8_t i = 0; i < MOISTURE_SAMPLES; i++) {
     sum += analogRead(pin);
