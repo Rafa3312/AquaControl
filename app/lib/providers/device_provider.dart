@@ -8,6 +8,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/canal/canal_comunicacion.dart';
+import '../services/canal/comunicacion_simulada.dart';
+import '../services/canal/comunicacion_wifi_local.dart';
 
 /// Estado de conexión con el ESP32
 enum DeviceConnectionState { disconnected, searching, found, paired, error }
@@ -35,7 +39,48 @@ class DeviceProvider extends ChangeNotifier {
   bool     _checking    = false;
 
   DeviceConnectionState get connState   => _connState;
-  bool   get isConnected  => _connState == DeviceConnectionState.paired;
+  bool   get isConnected  => _simulando || _connState == DeviceConnectionState.paired;
+
+  // ── Patrón Strategy: el canal con el que se habla con el programador ─────
+  static const _simulatorKey = 'canal_simulador';
+  bool _simulando = false;
+  late final CanalComunicacion _wifi = ComunicacionWifiLocal(
+    ip: () => _deviceIp,
+    token: () => _deviceToken,
+    alResponder: _handleStatusCode,
+    alPerderConexion: _onConnectionLost,
+    timeout: _timeout,
+    puerto: _port,
+  );
+  final CanalComunicacion _simulado = ComunicacionSimulada();
+
+  /// Canal en uso. El resto de la clase solo conoce la interfaz.
+  CanalComunicacion get canal => _simulando ? _simulado : _wifi;
+
+  /// Se usa el programador simulado (no se está regando de verdad).
+  bool get simulando => _simulando;
+
+  /// Cambia de estrategia en tiempo de ejecución y recuerda la elección.
+  Future<void> usarSimulador(bool activar) async {
+    if (activar == _simulando) return;
+    // Se pasa por "desconectado" para que las programaciones se vuelvan a
+    // enviar al canal nuevo al reconectar
+    _simulando = false;
+    _setState(DeviceConnectionState.disconnected);
+    _simulando = activar;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_simulatorKey, activar);
+    if (!activar) await checkConnection();
+  }
+
+  Future<void> _loadChannel() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_simulatorKey) == true) {
+      _simulando = true;
+      notifyListeners();
+    }
+  }
   bool   get valveOpen    => _valveOpen;
 
   /// Esta cuenta controla el programador de otra persona (acceso compartido).
@@ -54,6 +99,7 @@ class DeviceProvider extends ChangeNotifier {
     // Se carga el token cada vez que cambia la sesión: al abrir la app el
     // usuario puede no haber iniciado sesión todavía.
     _authSub = _auth.authStateChanges().listen(_onAuthChanged);
+    _loadChannel();
   }
 
   Future<void> _onAuthChanged(User? user) async {
@@ -349,9 +395,9 @@ class DeviceProvider extends ChangeNotifier {
   /// Requiere conexión Wi-Fi con el programador. Devuelve true si se cambió.
   Future<bool> rotateToken() async {
     final user = _auth.currentUser;
-    if (user == null || isGuest || _deviceToken == null) return false;
+    if (user == null || isGuest || _simulando || _deviceToken == null) return false;
     final newToken = const Uuid().v4();
-    final res = await _post('/rotate-token', {'token': newToken});
+    final res = await canal.enviarComando(Comando.cambiarClave, {'token': newToken});
     if (res == null || res['ok'] != true) return false;
 
     _deviceToken = newToken;
@@ -417,12 +463,12 @@ class DeviceProvider extends ChangeNotifier {
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // COMANDOS HTTP (autenticados)
+  // COMANDOS (se envían por el canal elegido)
   // ══════════════════════════════════════════════════════════════════════════
 
   Future<Map<String, dynamic>?> getStatus() async {
     try {
-      final res = await _get('/status');
+      final res = await canal.consultarEstado();
       if (res != null) {
         _valveOpen = res['valve'] == true;
         notifyListeners();
@@ -438,7 +484,7 @@ class DeviceProvider extends ChangeNotifier {
     int durationMinutes = 0,
     int durationSeconds = 0,
   }) async {
-    final res = await _post('/on', {
+    final res = await canal.enviarComando(Comando.encender, {
       'zone': zone,
       'duration': durationMinutes,
       if (durationSeconds > 0) 'seconds': durationSeconds,
@@ -453,7 +499,7 @@ class DeviceProvider extends ChangeNotifier {
 
   /// Apaga una zona; sin [zone] apaga todas.
   Future<bool> turnOff({int? zone}) async {
-    final res = await _post('/off', zone == null ? {} : {'zone': zone});
+    final res = await canal.enviarComando(Comando.apagar, zone == null ? {} : {'zone': zone});
     if (res != null && res['ok'] == true) {
       _valveOpen = false;
       notifyListeners();
@@ -465,23 +511,23 @@ class DeviceProvider extends ChangeNotifier {
   /// Pone en hora el reloj del programador con la hora local del teléfono
   /// (no depende de Internet). Requiere firmware v3.6 o mayor.
   Future<bool> syncClock(DateTime phoneLocal) async {
-    final res = await _post('/sync-time', {'local': DeviceClock.format(phoneLocal)});
+    final res = await canal.enviarComando(Comando.ponerEnHora, {'local': DeviceClock.format(phoneLocal)});
     return res != null && res['ok'] == true;
   }
 
   /// Empuja todas las programaciones al ESP32 (replace total)
   Future<bool> syncSchedules(List<Map<String, dynamic>> schedules) async {
-    final res = await _post('/schedules', {'schedules': schedules});
+    final res = await canal.enviarComando(Comando.programaciones, {'schedules': schedules});
     return res != null && res['ok'] == true;
   }
 
   Future<bool> deleteSchedule(String id) async {
-    final res = await _post('/schedules/delete', {'id': id});
+    final res = await canal.enviarComando(Comando.borrarProgramacion, {'id': id});
     return res != null && res['ok'] == true;
   }
 
   Future<bool> setScheduleActive(String id, bool active) async {
-    final res = await _post('/schedules/active', {'id': id, 'active': active});
+    final res = await canal.enviarComando(Comando.activarProgramacion, {'id': id, 'active': active});
     return res != null && res['ok'] == true;
   }
 
@@ -491,7 +537,7 @@ class DeviceProvider extends ChangeNotifier {
     required bool enabled,
     required int threshold,
   }) async {
-    final res = await _post('/smart', {
+    final res = await canal.enviarComando(Comando.riegoInteligente, {
       'zone': zone,
       'enabled': enabled,
       'threshold': threshold,
@@ -499,52 +545,14 @@ class DeviceProvider extends ChangeNotifier {
     return res != null && res['ok'] == true;
   }
 
-  // ── HTTP helpers ──────────────────────────────────────────────────────────
+  // ── Respuestas del canal Wi-Fi ────────────────────────────────────────────
 
-  Map<String, String> get _headers => {
-    'Content-Type':  'application/json',
-    'Authorization': 'Bearer $_deviceToken',
-  };
-
-  Future<Map<String, dynamic>?> _get(String path) async {
-    if (!_canSend) return null;
-    try {
-      final res = await http.get(
-        Uri.parse('http://$_deviceIp:$_port$path'),
-        headers: _headers,
-      ).timeout(_timeout);
-      _handleResponse(res);
-      return jsonDecode(res.body) as Map<String, dynamic>;
-    } on SocketException {
-      _onConnectionLost();
-      return null;
-    } catch (_) { return null; }
-  }
-
-  Future<Map<String, dynamic>?> _post(String path, Map<String, dynamic> body) async {
-    if (!_canSend) return null;
-    try {
-      final res = await http.post(
-        Uri.parse('http://$_deviceIp:$_port$path'),
-        headers: _headers,
-        body: jsonEncode(body),
-      ).timeout(_timeout);
-      _handleResponse(res);
-      return jsonDecode(res.body) as Map<String, dynamic>;
-    } on SocketException {
-      _onConnectionLost();
-      return null;
-    } catch (_) { return null; }
-  }
-
-  bool get _canSend => _deviceIp != null && _deviceToken != null;
-
-  void _handleResponse(http.Response res) {
-    if (res.statusCode == 401) {
+  void _handleStatusCode(int statusCode) {
+    if (statusCode == 401) {
       debugPrint('[Device] Token inválido — limpiar y reconectar');
       _setState(DeviceConnectionState.error);
       _lastError = 'Token inválido. Reconecta el dispositivo.';
-    } else if (res.statusCode == 200 &&
+    } else if (statusCode == 200 &&
                _connState != DeviceConnectionState.paired) {
       _setState(DeviceConnectionState.paired);
     }
@@ -659,7 +667,7 @@ class DeviceProvider extends ChangeNotifier {
 
   Future<void> unpair() async {
     // Intentar factory reset en el ESP (puede fallar si no hay conexión)
-    await _post('/reset', {});
+    await _wifi.enviarComando(Comando.desvincular);
 
     final user = _auth.currentUser;
     if (user != null) {

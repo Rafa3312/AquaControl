@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/device_provider.dart';
 import 'register_screen.dart';
 import '../main_screen.dart';
 import '../auth/device_setup_screen.dart';
@@ -142,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goNext(AuthProvider auth) {
-    final dest = auth.hasLinkedDevice
+    final dest = auth.hasLinkedDevice || context.read<DeviceProvider>().simulando
         ? const MainScreen()
         : const DeviceSetupScreen(isOnboarding: true);
     Navigator.of(context).pushReplacement(

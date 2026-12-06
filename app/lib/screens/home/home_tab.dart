@@ -13,6 +13,7 @@ import '../main_screen.dart';
 import 'widgets/forecast_card.dart';
 import 'widgets/moisture_card.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/simulator_banner.dart';
 import 'widgets/weather_card.dart';
 
 class HomeTab extends StatefulWidget {
@@ -162,6 +163,8 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                const SimulatorBanner(),
+
                 // ── Selector de zona (HU-7) ───────────────────────────────────
                 _ZoneSelector(irr: irr, names: names),
                 const SizedBox(height: 16),
