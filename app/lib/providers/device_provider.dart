@@ -25,8 +25,8 @@ class DeviceProvider extends ChangeNotifier {
   final _secure    = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-  final _firestore = FirebaseFirestore.instance;
-  final _auth      = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth      _auth;
 
   // ── Estado ──────────────────────────────────────────────────────────────
   DeviceConnectionState _connState = DeviceConnectionState.disconnected;
@@ -44,7 +44,7 @@ class DeviceProvider extends ChangeNotifier {
   // ── Patrón Strategy: el canal con el que se habla con el programador ─────
   static const _simulatorKey = 'canal_simulador';
   bool _simulando = false;
-  late final CanalComunicacion _wifi = ComunicacionWifiLocal(
+  late final CanalComunicacion _wifi = _wifiInyectado ?? ComunicacionWifiLocal(
     ip: () => _deviceIp,
     token: () => _deviceToken,
     alResponder: _handleStatusCode,
@@ -52,7 +52,8 @@ class DeviceProvider extends ChangeNotifier {
     timeout: _timeout,
     puerto: _port,
   );
-  final CanalComunicacion _simulado = ComunicacionSimulada();
+  final CanalComunicacion? _wifiInyectado;
+  final CanalComunicacion _simulado;
 
   /// Canal en uso. El resto de la clase solo conoce la interfaz.
   CanalComunicacion get canal => _simulando ? _simulado : _wifi;
@@ -76,7 +77,7 @@ class DeviceProvider extends ChangeNotifier {
 
   Future<void> _loadChannel() async {
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_simulatorKey) == true) {
+    if (prefs.getBool(_simulatorKey) == true && !_simulando) {
       _simulando = true;
       notifyListeners();
     }
@@ -95,7 +96,17 @@ class DeviceProvider extends ChangeNotifier {
 
   StreamSubscription<User?>? _authSub;
 
-  DeviceProvider() {
+  /// En la app se usan Firebase y los canales reales; las pruebas inyectan
+  /// sustitutos, de modo que el contexto del patrón se prueba sin Firebase.
+  DeviceProvider({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    CanalComunicacion? canalWifi,
+    CanalComunicacion? canalSimulado,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance,
+        _wifiInyectado = canalWifi,
+        _simulado = canalSimulado ?? ComunicacionSimulada() {
     // Se carga el token cada vez que cambia la sesión: al abrir la app el
     // usuario puede no haber iniciado sesión todavía.
     _authSub = _auth.authStateChanges().listen(_onAuthChanged);
@@ -394,8 +405,9 @@ class DeviceProvider extends ChangeNotifier {
   /// el token anterior, que el invitado tenía guardado, deja de funcionar.
   /// Requiere conexión Wi-Fi con el programador. Devuelve true si se cambió.
   Future<bool> rotateToken() async {
+    if (isGuest || _simulando || _deviceToken == null) return false;
     final user = _auth.currentUser;
-    if (user == null || isGuest || _simulando || _deviceToken == null) return false;
+    if (user == null) return false;
     final newToken = const Uuid().v4();
     final res = await canal.enviarComando(Comando.cambiarClave, {'token': newToken});
     if (res == null || res['ok'] != true) return false;
