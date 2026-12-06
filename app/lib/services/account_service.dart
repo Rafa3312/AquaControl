@@ -1,7 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 /// Resumen de lo que se guarda de una cuenta ("Mis datos", Sprint 10, HU-15).
+/// Un dato que no se pudo consultar vale [unknown].
 class AccountSummary {
+  static const unknown = -1;
+
   final int zones;
   final int notifications;
   final int historyRecords;
@@ -49,7 +53,18 @@ class AccountService {
         _updateName = updateName,
         _deleteAuthUser = deleteAuthUser;
 
-  Future<int> _count(String path) async => (await _firestore.collection(path).get()).size;
+  /// Cuántos documentos hay en [path]. Si no se puede consultar (sin conexión o
+  /// sin permiso) devuelve [AccountSummary.unknown] en vez de dejar la pantalla
+  /// esperando para siempre.
+  Future<int> _count(String path) async {
+    try {
+      final snap = await _firestore.collection(path).get().timeout(const Duration(seconds: 8));
+      return snap.size;
+    } catch (e) {
+      debugPrint('[Mis datos] No se pudo contar $path: $e');
+      return AccountSummary.unknown;
+    }
+  }
 
   /// Cuántos datos de cada tipo guarda la cuenta.
   Future<AccountSummary> summary(String uid) async => AccountSummary(

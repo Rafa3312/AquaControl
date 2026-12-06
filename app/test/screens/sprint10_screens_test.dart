@@ -80,11 +80,32 @@ void main() {
 
     const alicia = AccessUser('alicia', email: 'alicia@ejemplo.com', emailVerified: true, displayName: 'Alicia');
 
+    testWidgets('sin correo escrito no se puede invitar; al invitar avisa a quién se envió', (tester) async {
+      await open(tester, alicia);
+      ElevatedButton boton() => tester.widget<ElevatedButton>(find.ancestor(
+          of: find.text('Invitar'), matching: find.byWidgetPredicate((w) => w is ElevatedButton)));
+
+      expect(boton().onPressed, isNull, reason: 'campo vacío');
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pump();
+      expect(boton().onPressed, isNull, reason: 'solo espacios');
+
+      await tester.enterText(find.byType(TextField), 'beto@ejemplo.com');
+      await tester.pump();
+      expect(boton().onPressed, isNotNull);
+      await tester.tap(find.text('Invitar'));
+      await frame(tester);
+
+      expect(find.text('Invitación enviada a beto@ejemplo.com'), findsOneWidget);
+      expect(boton().onPressed, isNull, reason: 'el campo se vació');
+    });
+
     testWidgets('invita por correo, lo muestra como pendiente y lo revoca con confirmación', (tester) async {
       await open(tester, alicia);
       expect(find.text('Aún no has invitado a nadie.'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'beto@ejemplo.com');
+      await tester.pump();
       await tester.tap(find.text('Invitar'));
       await settle(tester);
 
@@ -106,6 +127,7 @@ void main() {
       await open(tester, alicia);
 
       await tester.enterText(find.byType(TextField), 'no-es-correo');
+      await tester.pump();
       await tester.tap(find.text('Invitar'));
       await frame(tester);
       expect(find.text('Escribe un correo válido'), findsOneWidget);
@@ -113,6 +135,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'alicia@ejemplo.com');
+      await tester.pump();
       await tester.tap(find.text('Invitar'));
       await frame(tester);
       expect(find.text('No puedes invitarte a ti mismo'), findsOneWidget);

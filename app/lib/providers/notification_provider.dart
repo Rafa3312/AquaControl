@@ -121,10 +121,31 @@ class NotificationProvider extends ChangeNotifier {
       return null;
     } catch (e) {
       debugPrint('[Avisos] Error al activar: $e');
-      return 'No se pudieron activar las notificaciones. Revisa tu conexión.';
+      return enableErrorMessage(e);
     } finally {
       _setBusy(false);
     }
+  }
+
+  /// Explica por qué falló la activación: la causa real, no siempre "conexión".
+  @visibleForTesting
+  static String enableErrorMessage(Object e) {
+    final text = e.toString();
+    if (e is FirebaseException && e.code == 'permission-denied' || text.contains('permission-denied')) {
+      return 'La nube no aceptó guardar tu preferencia (permiso denegado). '
+          'Avisa al administrador: faltan publicar las reglas de la base de datos.';
+    }
+    if (text.contains('SERVICE_NOT_AVAILABLE') || text.contains('TOO_MANY_REGISTRATIONS') ||
+        text.contains('AUTHENTICATION_FAILED')) {
+      return 'No se pudo registrar este teléfono para recibir avisos. '
+          'Revisa que tenga Google Play Services y vuelve a intentarlo.';
+    }
+    final lower = text.toLowerCase();
+    if (lower.contains('unavailable') || lower.contains('network') || lower.contains('socketexception') ||
+        lower.contains('timeout')) {
+      return 'No se pudieron activar las notificaciones. Revisa tu conexión.';
+    }
+    return 'No se pudieron activar las notificaciones. Inténtalo de nuevo.';
   }
 
   /// Retira el consentimiento: borra el token de este teléfono.

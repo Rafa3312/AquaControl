@@ -119,14 +119,23 @@ class _MyDataScreenState extends State<MyDataScreen> {
             builder: (context, snap) {
               final s = snap.data;
               if (s == null) return const Center(child: CircularProgressIndicator());
+              String n(int v) => v == AccountSummary.unknown ? '—' : '$v';
+              final partial = [s.zones, s.notifications, s.historyRecords, s.dailySummaries, s.backups, s.sharedAccess]
+                  .contains(AccountSummary.unknown);
               return Column(
                 children: [
-                  _Row('Zonas / Zones', '${s.zones}'),
-                  _Row('Avisos / Notifications', '${s.notifications}'),
-                  _Row('Historial / History', '${s.historyRecords}'),
-                  _Row('Resúmenes / Daily', '${s.dailySummaries}'),
-                  _Row('Respaldos / Backups', '${s.backups}'),
-                  _Row('Accesos / Shared', '${s.sharedAccess}'),
+                  _Row('Zonas / Zones', n(s.zones)),
+                  _Row('Avisos / Notifications', n(s.notifications)),
+                  _Row('Historial / History', n(s.historyRecords)),
+                  _Row('Resúmenes / Daily', n(s.dailySummaries)),
+                  _Row('Respaldos / Backups', n(s.backups)),
+                  _Row('Accesos / Shared', n(s.sharedAccess)),
+                  if (partial)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(context.tr('mydata.partial'),
+                          style: TextStyle(color: context.colors.textMuted, fontSize: 12, height: 1.4)),
+                    ),
                 ],
               );
             },

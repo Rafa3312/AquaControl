@@ -488,6 +488,15 @@ void main() {
       await firestore.doc('users/otro/zones/1').set({'name': 'No tocar'});
     });
 
+    test('si una colección no se puede consultar la marca como desconocida y no se queda esperando', () async {
+      final roto = _FirestoreSinPermiso(firestore);
+      final summary = await AccountService(firestore: roto).summary('u1');
+
+      expect(summary.zones, 2);
+      expect(summary.backups, AccountSummary.unknown);
+      expect(summary.sharedAccess, AccountSummary.unknown);
+    });
+
     test('resume lo que se guarda de la cuenta', () async {
       final summary = await AccountService(firestore: firestore).summary('u1');
 
@@ -544,4 +553,19 @@ void main() {
       expect(await service.deleteAll('u1'), 'failed');
     });
   });
+}
+
+/// Firestore al que le niegan el permiso en algunas colecciones, como pasa si
+/// las reglas de la nube todavía no se publicaron.
+class _FirestoreSinPermiso extends Fake implements FirebaseFirestore {
+  final FirebaseFirestore base;
+  _FirestoreSinPermiso(this.base);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) {
+    if (path.endsWith('/backups') || path.endsWith('/shares')) {
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
+    }
+    return base.collection(path);
+  }
 }

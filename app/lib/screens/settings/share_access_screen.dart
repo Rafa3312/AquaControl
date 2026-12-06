@@ -43,12 +43,15 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
   }
 
   Future<void> _invite() async {
+    final address = _email.text.trim();
+    final sent = context.trRead('share.sent', {'email': address});
     setState(() => _busy = true);
-    final error = await context.read<AccessProvider>().invite(_email.text);
+    final error = await context.read<AccessProvider>().invite(address);
     if (!mounted) return;
     setState(() => _busy = false);
     if (error == null) {
       _email.clear();
+      _snack(sent);
     } else {
       _snack(_inviteError(error));
     }
@@ -151,10 +154,14 @@ class _ShareAccessScreenState extends State<ShareAccessScreen> {
             decoration: InputDecoration(labelText: context.tr('share.email')),
           ),
           const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: _busy || !access.signedIn ? null : _invite,
-            icon: const Icon(Icons.send_rounded),
-            label: Text(context.tr('share.send')),
+          // sin un correo escrito no hay nada que enviar
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _email,
+            builder: (context, value, _) => ElevatedButton.icon(
+              onPressed: _busy || !access.signedIn || value.text.trim().isEmpty ? null : _invite,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(context.tr('share.send')),
+            ),
           ),
           const SizedBox(height: 28),
           _Label(context.tr('share.users')),
