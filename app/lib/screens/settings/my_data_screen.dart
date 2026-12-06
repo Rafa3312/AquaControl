@@ -41,7 +41,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
+        backgroundColor: context.colors.bgCard,
         title: Text(ctx.tr('mydata.edit')),
         content: TextField(controller: controller, decoration: InputDecoration(labelText: ctx.tr('mydata.name'))),
         actions: [
@@ -67,15 +67,15 @@ class _MyDataScreenState extends State<MyDataScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
+        backgroundColor: context.colors.bgCard,
         title: Text(ctx.tr('mydata.deleteTitle')),
         content: Text(ctx.tr('mydata.deleteBody'),
-            style: const TextStyle(color: AppTheme.textSecondary, height: 1.4)),
+            style: TextStyle(color: context.colors.textSecondary, height: 1.4)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('reports.cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.tr('mydata.deleteConfirm'), style: const TextStyle(color: AppTheme.danger)),
+            child: Text(ctx.tr('mydata.deleteConfirm'), style: TextStyle(color: context.colors.danger)),
           ),
         ],
       ),
@@ -96,8 +96,8 @@ class _MyDataScreenState extends State<MyDataScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
-      appBar: AppBar(backgroundColor: AppTheme.bgPrimary, title: Text(context.tr('mydata.title'))),
+      backgroundColor: context.colors.bgPrimary,
+      appBar: AppBar(backgroundColor: context.colors.bgPrimary, title: Text(context.tr('mydata.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -111,8 +111,8 @@ class _MyDataScreenState extends State<MyDataScreen> {
           ),
           const SizedBox(height: 28),
           Text(context.tr('mydata.summary'),
-              style: const TextStyle(
-                  color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+              style: TextStyle(
+                  color: context.colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
           const SizedBox(height: 10),
           FutureBuilder<AccountSummary>(
             future: _summary,
@@ -133,7 +133,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
           ),
           const SizedBox(height: 32),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger),
+            style: ElevatedButton.styleFrom(backgroundColor: context.colors.danger),
             onPressed: _delete,
             icon: const Icon(Icons.delete_forever_rounded),
             label: Text(context.tr('mydata.delete')),
@@ -154,8 +154,8 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: const TextStyle(color: AppTheme.textSecondary))),
-            Text(value, style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
+            Expanded(child: Text(label, style: TextStyle(color: context.colors.textSecondary))),
+            Text(value, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
           ],
         ),
       );

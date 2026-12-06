@@ -73,23 +73,23 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: AppTheme.bgCard,
+          backgroundColor: context.colors.bgCard,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Recuperar contraseña',
-              style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700)),
+          title: Text('Recuperar contraseña',
+              style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w700)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Te enviaremos un correo para restablecer tu contraseña.',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.5),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 13, height: 1.5),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: ctrl,
                 keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico',
                   prefixIcon: Icon(Icons.email_outlined),
@@ -101,15 +101,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: result!.startsWith('✓')
-                        ? AppTheme.success.withOpacity(0.12)
-                        : AppTheme.danger.withOpacity(0.12),
+                        ? context.colors.success.withOpacity(0.12)
+                        : context.colors.danger.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(result!,
                       style: TextStyle(
                         color: result!.startsWith('✓')
-                            ? AppTheme.success
-                            : AppTheme.danger,
+                            ? context.colors.success
+                            : context.colors.danger,
                         fontSize: 12,
                       )),
                 ),
@@ -119,8 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar',
-                  style: TextStyle(color: AppTheme.textSecondary)),
+              child: Text('Cancelar',
+                  style: TextStyle(color: context.colors.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -161,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
@@ -175,19 +175,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Container(
                     width: 48, height: 48,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
-                        colors: [AppTheme.accent, AppTheme.primary],
+                        colors: [context.colors.accent, context.colors.primary],
                       ),
                     ),
-                    child: const Icon(Icons.water_drop_rounded,
-                        color: Colors.white, size: 26),
+                    child: Icon(Icons.water_drop_rounded,
+                        color: context.colors.onPrimary, size: 26),
                   ),
                   const SizedBox(width: 12),
-                  const Text('AquaControl',
+                  Text('AquaControl',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: context.colors.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       )),
@@ -196,10 +196,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 48),
 
-              const Text(
+              Text(
                 'Bienvenido\nde vuelta',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: context.colors.textPrimary,
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
@@ -207,9 +207,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Inicia sesión para controlar tu riego',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 15),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 15),
               ),
 
               const SizedBox(height: 40),
@@ -220,20 +220,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppTheme.danger.withOpacity(0.12),
+                    color: context.colors.danger.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: AppTheme.danger.withOpacity(0.3)),
+                        color: context.colors.danger.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: AppTheme.danger, size: 18),
+                      Icon(Icons.error_outline,
+                          color: context.colors.danger, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(_error!,
-                            style: const TextStyle(
-                                color: AppTheme.danger, fontSize: 13)),
+                            style: TextStyle(
+                                color: context.colors.danger, fontSize: 13)),
                       ),
                     ],
                   ),
@@ -245,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico',
                   prefixIcon: Icon(Icons.email_outlined),
@@ -256,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _passCtrl,
                 obscureText: _obscure,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 onSubmitted: (_) => _login(),
                 decoration: InputDecoration(
                   labelText: 'Contraseña',
@@ -280,10 +280,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   ),
-                  child: const Text(
+                  child: Text(
                     '¿Olvidaste tu contraseña?',
                     style: TextStyle(
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -298,10 +298,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(
                   onPressed: _loading ? null : _login,
                   child: _loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22, height: 22,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
+                              strokeWidth: 2, color: context.colors.onPrimary),
                         )
                       : const Text('Iniciar sesión'),
                 ),
@@ -316,13 +316,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _loading ? null : _biometricLogin,
-                    icon: const Icon(Icons.fingerprint,
-                        color: AppTheme.primary, size: 24),
-                    label: const Text('Entrar con biometría',
-                        style: TextStyle(color: AppTheme.primary)),
+                    icon: Icon(Icons.fingerprint,
+                        color: context.colors.primary, size: 24),
+                    label: Text('Entrar con biometría',
+                        style: TextStyle(color: context.colors.primary)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                          color: AppTheme.primary, width: 1.5),
+                      side: BorderSide(
+                          color: context.colors.primary, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
@@ -339,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(
                     'Activa la biometría desde Registrarte → opciones',
                     style: TextStyle(
-                        color: AppTheme.textMuted.withOpacity(0.7),
+                        color: context.colors.textMuted.withOpacity(0.7),
                         fontSize: 12),
                   ),
                 ),
@@ -351,8 +351,8 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('¿Primera vez? ',
-                      style: TextStyle(color: AppTheme.textSecondary)),
+                  Text('¿Primera vez? ',
+                      style: TextStyle(color: context.colors.textSecondary)),
                   TextButton(
                     onPressed: () async {
                       await Navigator.of(context).push(

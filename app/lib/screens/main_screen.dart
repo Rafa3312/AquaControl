@@ -28,13 +28,10 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppTheme.navBg,
-      ),
+      value: AppTheme.overlay(context.colors),
       child: Scaffold(
         key: _scaffoldKey,
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         drawer: const ProfileDrawer(),
         // Pasar el callback para abrir drawer a las tabs que lo necesiten
         body: _TabsWrapper(
@@ -97,50 +94,39 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.navBg,
-        border: Border(top: BorderSide(color: AppTheme.divider, width: 0.5)),
-      ),
+    final c = context.colors;
+    final items = [
+      (Icons.water_drop_outlined, Icons.water_drop_rounded, context.tr('nav.home')),
+      (Icons.grid_view_outlined, Icons.grid_view_rounded, context.tr('nav.zones')),
+      (Icons.schedule_outlined, Icons.schedule_rounded, context.tr('nav.programs')),
+      (Icons.bar_chart_outlined, Icons.bar_chart_rounded, context.tr('nav.reports')),
+    ];
+
+    // barra flotante en forma de píldora
+    return ColoredBox(
+      color: c.bgPrimary,
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: c.navBg,
+            borderRadius: BorderRadius.circular(34),
+            border: Border.all(color: c.divider),
+          ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _NavItem(
-                icon: Icons.water_drop_outlined,
-                activeIcon: Icons.water_drop_rounded,
-                label: context.tr('nav.home'),
-                index: 0,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.grid_view_outlined,
-                activeIcon: Icons.grid_view_rounded,
-                label: context.tr('nav.zones'),
-                index: 1,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.calendar_month_outlined,
-                activeIcon: Icons.calendar_month_rounded,
-                label: context.tr('nav.programs'),
-                index: 2,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
-              _NavItem(
-                icon: Icons.bar_chart_outlined,
-                activeIcon: Icons.bar_chart_rounded,
-                label: context.tr('nav.reports'),
-                index: 3,
-                currentIndex: currentIndex,
-                onTap: onTap,
-              ),
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    icon: items[i].$1,
+                    activeIcon: items[i].$2,
+                    label: items[i].$3,
+                    selected: currentIndex == i,
+                    onTap: () => onTap(i),
+                  ),
+                ),
             ],
           ),
         ),
@@ -153,53 +139,49 @@ class _NavItem extends StatelessWidget {
   final IconData icon;
   final IconData activeIcon;
   final String label;
-  final int index;
-  final int currentIndex;
-  final ValueChanged<int> onTap;
+  final bool selected;
+  final VoidCallback onTap;
 
   const _NavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
-    required this.index,
-    required this.currentIndex,
+    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isActive = currentIndex == index;
-
-    return GestureDetector(
-      onTap: () => onTap(index),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppTheme.primary.withOpacity(0.12)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isActive ? activeIcon : icon,
-              color: isActive ? AppTheme.primary : AppTheme.textMuted,
-              size: 24,
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.bgCardLight : Colors.transparent,
+        borderRadius: BorderRadius.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 52,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(selected ? activeIcon : icon, color: selected ? c.primary : c.textSecondary, size: 22),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected ? c.textPrimary : c.textSecondary,
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isActive ? AppTheme.primary : AppTheme.textMuted,
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

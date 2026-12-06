@@ -43,6 +43,17 @@ flutter:
   assets:
     - assets/video/splash_video.mp4
 
+  # Tipografías (licencia OFL, junto a los archivos)
+  fonts:
+    - family: Atkinson
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+    - family: Bricolage
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque.ttf
+
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true

@@ -84,12 +84,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppTheme.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
+              color: context.colors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -99,19 +99,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Crear cuenta',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: context.colors.textPrimary,
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Regístrate para comenzar a regar inteligente',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 14),
               ),
               const SizedBox(height: 32),
 
@@ -121,20 +121,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppTheme.danger.withOpacity(0.12),
+                    color: context.colors.danger.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: AppTheme.danger.withOpacity(0.3)),
+                        color: context.colors.danger.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: AppTheme.danger, size: 18),
+                      Icon(Icons.error_outline,
+                          color: context.colors.danger, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(_error!,
-                            style: const TextStyle(
-                                color: AppTheme.danger, fontSize: 13)),
+                            style: TextStyle(
+                                color: context.colors.danger, fontSize: 13)),
                       ),
                     ],
                   ),
@@ -148,7 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextField(
                 controller: _nameCtrl,
                 textCapitalization: TextCapitalization.words,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: const InputDecoration(
                   hintText: 'Tu nombre',
                   prefixIcon: Icon(Icons.person_outline),
@@ -161,7 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: const InputDecoration(
                   hintText: 'tu@correo.com',
                   prefixIcon: Icon(Icons.email_outlined),
@@ -174,7 +174,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextField(
                 controller: _passCtrl,
                 obscureText: _obscure,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Mínimo 6 caracteres',
                   prefixIcon: const Icon(Icons.lock_outline),
@@ -193,7 +193,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextField(
                 controller: _pass2Ctrl,
                 obscureText: _obscure2,
-                style: const TextStyle(color: AppTheme.textPrimary),
+                style: TextStyle(color: context.colors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Repite tu contraseña',
                   prefixIcon: const Icon(Icons.lock_outline),
@@ -211,41 +211,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 24),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
+                    color: context.colors.bgCard,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: _enableBio
-                          ? AppTheme.primary.withOpacity(0.4)
-                          : AppTheme.divider,
+                          ? context.colors.primary.withOpacity(0.4)
+                          : context.colors.divider,
                     ),
                   ),
                   child: SwitchListTile(
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 4),
-                    title: const Text(
+                    title: Text(
                       'Habilitar huella digital',
                       style: TextStyle(
-                          color: AppTheme.textPrimary,
+                          color: context.colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Inicia sesión más rápido en futuros accesos',
                       style: TextStyle(
-                          color: AppTheme.textSecondary, fontSize: 12),
+                          color: context.colors.textSecondary, fontSize: 12),
                     ),
                     secondary: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: _enableBio
-                            ? AppTheme.primary.withOpacity(0.15)
-                            : AppTheme.bgCardLight,
+                            ? context.colors.primary.withOpacity(0.15)
+                            : context.colors.bgCardLight,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.fingerprint,
                           color: _enableBio
-                              ? AppTheme.primary
-                              : AppTheme.textMuted,
+                              ? context.colors.primary
+                              : context.colors.textMuted,
                           size: 22),
                     ),
                     value: _enableBio,
@@ -259,21 +259,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: AppTheme.warning.withOpacity(0.08),
+                    color: context.colors.warning.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: AppTheme.warning.withOpacity(0.25)),
+                        color: context.colors.warning.withOpacity(0.25)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.info_outline,
-                          color: AppTheme.warning, size: 18),
+                          color: context.colors.warning, size: 18),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'La huella no está disponible en este dispositivo',
                           style: TextStyle(
-                              color: AppTheme.warning, fontSize: 12),
+                              color: context.colors.warning, fontSize: 12),
                         ),
                       ),
                     ],
@@ -288,10 +288,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: ElevatedButton(
                   onPressed: _loading ? null : _register,
                   child: _loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22, height: 22,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
+                              strokeWidth: 2, color: context.colors.onPrimary))
                       : const Text('Crear cuenta'),
                 ),
               ),
@@ -305,8 +305,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _label(String text) => Text(
         text,
-        style: const TextStyle(
-          color: AppTheme.textSecondary,
+        style: TextStyle(
+          color: context.colors.textSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,

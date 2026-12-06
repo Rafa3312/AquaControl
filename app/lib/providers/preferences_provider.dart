@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_strings.dart';
@@ -8,9 +9,11 @@ import '../models/units.dart';
 class PreferencesProvider extends ChangeNotifier {
   static const _languageKey = 'pref_language';
   static const _unitsKey = 'pref_units';
+  static const _themeKey = 'pref_theme';
 
   AppLanguage _language = AppLanguage.es;
   VolumeUnit _units = VolumeUnit.liters;
+  ThemeMode _themeMode = ThemeMode.system;
   bool _loaded = false;
 
   PreferencesProvider() {
@@ -19,6 +22,10 @@ class PreferencesProvider extends ChangeNotifier {
 
   AppLanguage get language => _language;
   VolumeUnit get units => _units;
+
+  /// Apariencia: claro, oscuro o la del teléfono (por defecto). Es propia de
+  /// cada teléfono, por eso no viaja en los respaldos.
+  ThemeMode get themeMode => _themeMode;
   bool get loaded => _loaded;
 
   /// Texto de la interfaz en el idioma elegido.
@@ -32,6 +39,7 @@ class PreferencesProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _language = AppStrings.parse(prefs.getString(_languageKey)) ?? AppLanguage.es;
     _units = Units.parse(prefs.getString(_unitsKey)) ?? VolumeUnit.liters;
+    _themeMode = ThemeMode.values.asNameMap()[prefs.getString(_themeKey)] ?? ThemeMode.system;
     _loaded = true;
     notifyListeners();
   }
@@ -50,6 +58,14 @@ class PreferencesProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_unitsKey, units.name);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (mode == _themeMode) return;
+    _themeMode = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themeKey, mode.name);
   }
 
   /// Para los respaldos: {language, units}.

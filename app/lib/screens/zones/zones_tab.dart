@@ -17,11 +17,11 @@ class ZonesTab extends StatelessWidget {
     final sched = context.watch<ScheduleProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       body: CustomScrollView(
         slivers: [
-          const SliverAppBar(
-            backgroundColor: AppTheme.bgPrimary,
+          SliverAppBar(
+            backgroundColor: context.colors.bgPrimary,
             floating: true,
             snap: true,
             elevation: 0,
@@ -36,8 +36,8 @@ class ZonesTab extends StatelessWidget {
                   irr.deviceOnline
                       ? 'Cada zona tiene su propia válvula: enciéndelas o apágalas por separado.'
                       : 'El programador está sin conexión. Los cambios se aplicarán al reconectar.',
-                  style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 13),
+                  style: TextStyle(
+                      color: context.colors.textSecondary, fontSize: 13),
                 ),
                 const SizedBox(height: 18),
                 for (final zone in irr.zones) ...[
@@ -96,20 +96,20 @@ class _ZoneCard extends StatelessWidget {
     final active = zone.isActive;
     final fault = zone.fault && !active;
     final color = fault
-        ? AppTheme.danger
+        ? context.colors.danger
         : active
-            ? AppTheme.success
-            : AppTheme.textSecondary;
+            ? context.colors.success
+            : context.colors.textSecondary;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.bgCard,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: active || fault
               ? color.withValues(alpha: 0.45)
-              : AppTheme.divider,
+              : context.colors.divider,
           width: 1.5,
         ),
       ),
@@ -140,8 +140,8 @@ class _ZoneCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(name,
-                        style: const TextStyle(
-                            color: AppTheme.textPrimary,
+                        style: TextStyle(
+                            color: context.colors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
@@ -157,21 +157,21 @@ class _ZoneCard extends StatelessWidget {
               ),
               Switch(
                 value: active,
-                activeColor: AppTheme.success,
+                activeColor: context.colors.success,
                 onChanged: enabled ? (_) => onToggle() : null,
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppTheme.divider),
+          Divider(height: 1, color: context.colors.divider),
           const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
                   _detail,
-                  style: const TextStyle(
-                      color: AppTheme.textSecondary, fontSize: 12),
+                  style: TextStyle(
+                      color: context.colors.textSecondary, fontSize: 12),
                 ),
               ),
               TextButton.icon(
@@ -225,21 +225,21 @@ class _RenameZoneDialogState extends State<_RenameZoneDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.bgCard,
+      backgroundColor: context.colors.bgCard,
       title: Text('Nombre de la ${Zones.defaultName(widget.zoneId)}',
-          style: const TextStyle(color: AppTheme.textPrimary)),
+          style: TextStyle(color: context.colors.textPrimary)),
       content: TextField(
         controller: _ctrl,
         autofocus: true,
         maxLength: Zones.maxNameLength,
-        style: const TextStyle(color: AppTheme.textPrimary),
+        style: TextStyle(color: context.colors.textPrimary),
         decoration: const InputDecoration(hintText: 'Ej: Jardín frontal'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar',
-              style: TextStyle(color: AppTheme.textSecondary)),
+          child: Text('Cancelar',
+              style: TextStyle(color: context.colors.textSecondary)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _ctrl.text),

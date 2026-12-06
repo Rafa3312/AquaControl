@@ -30,9 +30,9 @@ class ForecastCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.bgCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,8 +42,8 @@ class ForecastCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('weather.title'),
-                  style: const TextStyle(
-                      color: AppTheme.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                      color: context.colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               if (weather.loading)
@@ -52,13 +52,13 @@ class ForecastCard extends StatelessWidget {
                 IconButton(
                   tooltip: context.tr('weather.refresh'),
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.refresh_rounded, color: AppTheme.textSecondary, size: 20),
+                  icon: Icon(Icons.refresh_rounded, color: context.colors.textSecondary, size: 20),
                   onPressed: () => weather.refresh(force: true),
                 ),
                 IconButton(
                   tooltip: context.tr('weather.remove'),
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.location_off_rounded, color: AppTheme.textSecondary, size: 20),
+                  icon: Icon(Icons.location_off_rounded, color: context.colors.textSecondary, size: 20),
                   onPressed: weather.clear,
                 ),
               ],
@@ -68,21 +68,21 @@ class ForecastCard extends StatelessWidget {
           if (weather.place != null) ...[
             Text(
               [weather.place!.name, weather.place!.region].where((s) => s.isNotEmpty).join(' · '),
-              style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+              style: TextStyle(color: context.colors.textMuted, fontSize: 12),
             ),
           ],
           if (weather.errorKey != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(context.tr(weather.errorKey!),
-                  style: const TextStyle(color: AppTheme.warning, fontSize: 12, height: 1.4)),
+                  style: TextStyle(color: context.colors.warning, fontSize: 12, height: 1.4)),
             ),
           if (weather.canOpenSettings)
             TextButton(onPressed: weather.openSettings, child: Text(context.tr('weather.openSettings'))),
           if (forecast != null) _Data(forecast: forecast, stale: weather.stale),
           const SizedBox(height: 10),
           Text(context.tr('weather.attribution'),
-              style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+              style: TextStyle(color: context.colors.textMuted, fontSize: 10)),
         ],
       ),
     );
@@ -105,7 +105,7 @@ class _Setup extends StatelessWidget {
       children: [
         const SizedBox(height: 6),
         Text(context.tr('weather.consent'),
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4)),
+            style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -155,7 +155,7 @@ class _CityDialogState extends State<_CityDialog> {
   Widget build(BuildContext context) {
     final weather = context.watch<ForecastProvider>();
     return AlertDialog(
-      backgroundColor: AppTheme.bgCard,
+      backgroundColor: context.colors.bgCard,
       title: Text(context.tr('weather.searchCity')),
       content: SizedBox(
         width: 320,
@@ -178,7 +178,7 @@ class _CityDialogState extends State<_CityDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(context.tr(weather.errorKey!),
-                      style: const TextStyle(color: AppTheme.warning, fontSize: 12)),
+                      style: TextStyle(color: context.colors.warning, fontSize: 12)),
                 ),
               for (final place in weather.results)
                 ListTile(
@@ -218,17 +218,17 @@ class _Data extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Icon(ForecastCard.iconFor(forecast.weatherCode), color: AppTheme.primary, size: 36),
+            Icon(ForecastCard.iconFor(forecast.weatherCode), color: context.colors.primary, size: 36),
             const SizedBox(width: 12),
             Text('${forecast.temperature.round()}°C',
-                style: const TextStyle(
-                    color: AppTheme.textPrimary, fontSize: 28, fontWeight: FontWeight.w800)),
+                style: TextStyle(
+                    color: context.colors.textPrimary, fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 '${context.tr(Forecast.conditionKey(forecast.weatherCode))}\n'
                 '${context.tr('weather.humidity', {'n': '${forecast.humidity}'})}',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4),
               ),
             ),
           ],
@@ -241,15 +241,15 @@ class _Data extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(context.tr(labels[i]),
-                        style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                        style: TextStyle(color: context.colors.textMuted, fontSize: 11)),
                     const SizedBox(height: 4),
                     Icon(ForecastCard.iconFor(forecast.days[i].weatherCode),
-                        color: AppTheme.textSecondary, size: 20),
+                        color: context.colors.textSecondary, size: 20),
                     const SizedBox(height: 4),
                     Text('${forecast.days[i].maxTemp.round()}° / ${forecast.days[i].minTemp.round()}°',
-                        style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12)),
+                        style: TextStyle(color: context.colors.textPrimary, fontSize: 12)),
                     Text(context.tr('weather.rainChance', {'n': '${forecast.days[i].rainProbability}'}),
-                        style: const TextStyle(color: AppTheme.accent, fontSize: 11)),
+                        style: TextStyle(color: context.colors.accent, fontSize: 11)),
                   ],
                 ),
               ),
@@ -260,16 +260,16 @@ class _Data extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.accent.withValues(alpha: 0.12),
+              color: context.colors.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                const Icon(Icons.umbrella_rounded, color: AppTheme.accent, size: 18),
+                Icon(Icons.umbrella_rounded, color: context.colors.accent, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(context.tr('weather.rainAdvice'),
-                      style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12, height: 1.4)),
+                      style: TextStyle(color: context.colors.textPrimary, fontSize: 12, height: 1.4)),
                 ),
               ],
             ),
@@ -278,7 +278,7 @@ class _Data extends StatelessWidget {
         Text(
           '${context.tr(stale ? 'weather.staleAt' : 'weather.updatedAt')} '
           '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}',
-          style: TextStyle(color: stale ? AppTheme.warning : AppTheme.textMuted, fontSize: 11),
+          style: TextStyle(color: stale ? context.colors.warning : context.colors.textMuted, fontSize: 11),
         ),
       ],
     );

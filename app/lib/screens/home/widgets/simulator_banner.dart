@@ -18,17 +18,17 @@ class SimulatorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
-        color: AppTheme.warning.withValues(alpha: 0.12),
+        color: context.colors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.warning.withValues(alpha: 0.5)),
+        border: Border.all(color: context.colors.warning.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.science_outlined, color: AppTheme.warning, size: 20),
+          Icon(Icons.science_outlined, color: context.colors.warning, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(context.tr('channel.banner'),
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.4)),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 12, height: 1.4)),
           ),
           TextButton(
             onPressed: () => device.usarSimulador(false),

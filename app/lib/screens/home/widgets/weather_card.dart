@@ -16,22 +16,22 @@ class WeatherCard extends StatelessWidget {
     final (icon, color, detail) = switch (rain) {
       null => (
           Icons.cloud_off_outlined,
-          AppTheme.textMuted,
+          context.colors.textMuted,
           'Sin sensor de lluvia. Los riegos se ejecutan según la programación.',
         ),
       RainStatus(valid: false) => (
           Icons.sensors_off_rounded,
-          AppTheme.danger,
+          context.colors.danger,
           'Revisa el sensor de lluvia. Mientras tanto se riega según la programación.',
         ),
       RainStatus(raining: true) => (
           Icons.umbrella_rounded,
-          AppTheme.accent,
+          context.colors.accent,
           'Los riegos programados se posponen y se reintentan cada 15 min, hasta 2 h.',
         ),
       _ => (
           Icons.wb_sunny_rounded,
-          AppTheme.warning,
+          context.colors.warning,
           'Sin lluvia: los riegos programados se ejecutan normalmente.',
         ),
     };
@@ -40,9 +40,9 @@ class WeatherCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        color: context.colors.bgCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.divider),
+        border: Border.all(color: context.colors.divider),
       ),
       padding: const EdgeInsets.all(20),
       child: Row(
@@ -62,10 +62,10 @@ class WeatherCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Clima',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: context.colors.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
@@ -78,7 +78,7 @@ class WeatherCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   detail,
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                  style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
                 ),
               ],
             ),

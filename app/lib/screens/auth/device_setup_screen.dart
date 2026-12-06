@@ -256,21 +256,21 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
+        backgroundColor: context.colors.bgCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('¿Dejar la búsqueda?',
+        title: Text('¿Dejar la búsqueda?',
             style: TextStyle(
-                color: AppTheme.textPrimary, fontWeight: FontWeight.w700)),
-        content: const Text(
+                color: context.colors.textPrimary, fontWeight: FontWeight.w700)),
+        content: Text(
           'Volverás al inicio de sesión. Puedes vincular tu programador más tarde '
           'entrando de nuevo con tu cuenta.',
-          style: TextStyle(color: AppTheme.textSecondary, height: 1.5),
+          style: TextStyle(color: context.colors.textSecondary, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Seguir buscando',
-                style: TextStyle(color: AppTheme.textSecondary)),
+            child: Text('Seguir buscando',
+                style: TextStyle(color: context.colors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -307,11 +307,11 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
         if (!didPop) _goBack();
       },
       child: Scaffold(
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         appBar: widget.isOnboarding
             ? null
             : AppBar(
-                backgroundColor: AppTheme.bgPrimary,
+                backgroundColor: context.colors.bgPrimary,
                 leading: IconButton(
                   tooltip: 'Volver',
                   icon: const Icon(Icons.arrow_back_ios_new_rounded),
@@ -344,7 +344,7 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
                               size: 16),
                           label: const Text('Volver'),
                           style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.textSecondary,
+                            foregroundColor: context.colors.textSecondary,
                             padding: EdgeInsets.zero,
                           ),
                         ),
@@ -359,21 +359,21 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text('Conectar dispositivo',
                             style: TextStyle(
-                                color: AppTheme.textPrimary,
+                                color: context.colors.textPrimary,
                                 fontSize: 28,
                                 fontWeight: FontWeight.w800)),
                       ),
                       const SizedBox(height: 8),
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Asegúrate de estar en la misma red WiFi que tu ESP32.',
                           style: TextStyle(
-                              color: AppTheme.textSecondary,
+                              color: context.colors.textSecondary,
                               fontSize: 14,
                               height: 1.5),
                         ),
@@ -399,9 +399,9 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
 
   Widget _buildRadar() {
     final color = switch (_state) {
-      _ScanState.found || _ScanState.connected => AppTheme.success,
-      _ScanState.error => AppTheme.danger,
-      _ => AppTheme.primary,
+      _ScanState.found || _ScanState.connected => context.colors.success,
+      _ScanState.error => context.colors.danger,
+      _ => context.colors.primary,
     };
 
     return AnimatedBuilder(
@@ -447,49 +447,49 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
           children: [
             Text(_progress,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppTheme.textPrimary,
+                style: TextStyle(
+                    color: context.colors.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
-            const Text('mDNS → IP guardada → escaneo de red',
-                style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+            Text('mDNS → IP guardada → escaneo de red',
+                style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
           ],
         ),
       _ScanState.found => Column(
           children: [
-            const Text('¡Dispositivo encontrado!',
+            Text('¡Dispositivo encontrado!',
                 style: TextStyle(
-                    color: AppTheme.success,
+                    color: context.colors.success,
                     fontSize: 18,
                     fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                color: AppTheme.bgCard,
+                color: context.colors.bgCard,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.success.withOpacity(0.4)),
+                border: Border.all(color: context.colors.success.withOpacity(0.4)),
               ),
               child: Column(
                 children: [
-                  const Row(
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.memory_rounded,
-                          color: AppTheme.success, size: 20),
+                          color: context.colors.success, size: 20),
                       SizedBox(width: 10),
                       Text('aquacontrol.local',
                           style: TextStyle(
-                              color: AppTheme.textPrimary,
+                              color: context.colors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'monospace')),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text('IP: $_foundIp',
-                      style: const TextStyle(
-                          color: AppTheme.textSecondary,
+                      style: TextStyle(
+                          color: context.colors.textSecondary,
                           fontSize: 12,
                           fontFamily: 'monospace')),
                 ],
@@ -503,8 +503,8 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
                 _progress.contains('Recuperando')
                     ? 'Recuperando vinculación...'
                     : 'Vinculando...',
-                style: const TextStyle(
-                    color: AppTheme.primary,
+                style: TextStyle(
+                    color: context.colors.primary,
                     fontSize: 18,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
@@ -513,25 +513,25 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
                   ? 'Verificando token existente'
                   : 'Generando token de seguridad',
               style:
-                  const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                  TextStyle(color: context.colors.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 20),
-            const LinearProgressIndicator(
-                backgroundColor: AppTheme.bgCard, color: AppTheme.primary),
+            LinearProgressIndicator(
+                backgroundColor: context.colors.bgCard, color: context.colors.primary),
           ],
         ),
-      _ScanState.connected => const Column(
+      _ScanState.connected => Column(
           children: [
-            Icon(Icons.verified_rounded, color: AppTheme.success, size: 52),
+            Icon(Icons.verified_rounded, color: context.colors.success, size: 52),
             SizedBox(height: 12),
             Text('¡Vinculado correctamente!',
                 style: TextStyle(
-                    color: AppTheme.success,
+                    color: context.colors.success,
                     fontSize: 18,
                     fontWeight: FontWeight.w700)),
             SizedBox(height: 6),
             Text('Token de seguridad guardado',
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                style: TextStyle(color: context.colors.textSecondary, fontSize: 13)),
           ],
         ),
       _ScanState.error => Column(
@@ -540,7 +540,7 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
               _needsHardReset
                   ? Icons.lock_reset_rounded
                   : Icons.wifi_off_rounded,
-              color: AppTheme.danger,
+              color: context.colors.danger,
               size: 44,
             ),
             const SizedBox(height: 12),
@@ -548,8 +548,8 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
               _needsHardReset
                   ? 'Reset de fábrica necesario'
                   : 'No se pudo conectar',
-              style: const TextStyle(
-                  color: AppTheme.danger,
+              style: TextStyle(
+                  color: context.colors.danger,
                   fontSize: 16,
                   fontWeight: FontWeight.w700),
             ),
@@ -557,8 +557,8 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
             Text(
               _error ?? 'Error desconocido',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: AppTheme.textSecondary, fontSize: 13, height: 1.5),
+              style: TextStyle(
+                  color: context.colors.textSecondary, fontSize: 13, height: 1.5),
             ),
             if (_needsHardReset) ...[
               const SizedBox(height: 16),
@@ -597,8 +597,8 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
               icon: const Icon(Icons.lock_reset_rounded, size: 20),
               label: const Text('Resetear con PIN'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.warning,
-                foregroundColor: Colors.white,
+                backgroundColor: context.colors.warning,
+                foregroundColor: context.colors.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
@@ -614,8 +614,8 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Buscar de nuevo'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.primary,
-              side: const BorderSide(color: AppTheme.primary),
+              foregroundColor: context.colors.primary,
+              side: BorderSide(color: context.colors.primary),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14)),
@@ -627,7 +627,7 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
           TextButton(
             onPressed: _goBack,
             style:
-                TextButton.styleFrom(foregroundColor: AppTheme.textSecondary),
+                TextButton.styleFrom(foregroundColor: context.colors.textSecondary),
             child: const Text('Cancelar'),
           ),
         ],
@@ -643,44 +643,44 @@ class _HardResetInstructions extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.warning.withOpacity(0.08),
+        color: context.colors.warning.withOpacity(0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.warning.withOpacity(0.3)),
+        border: Border.all(color: context.colors.warning.withOpacity(0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.info_outline, color: AppTheme.warning, size: 16),
+              Icon(Icons.info_outline, color: context.colors.warning, size: 16),
               SizedBox(width: 8),
               Text('Cómo hacer el reset',
                   style: TextStyle(
-                      color: AppTheme.warning,
+                      color: context.colors.warning,
                       fontWeight: FontWeight.w700,
                       fontSize: 13)),
             ],
           ),
           const SizedBox(height: 10),
-          _step('1', 'Abre el Monitor Serial del Arduino IDE (115200 baud)'),
-          _step('2',
+          _step(context, '1', 'Abre el Monitor Serial del Arduino IDE (115200 baud)'),
+          _step(context, '2',
               'Busca el PIN de reset: aparece en el log como "Reset PIN: XXXXXX"'),
-          _step('3', 'Envía el comando: POST /reset con ese PIN'),
-          _step('4',
+          _step(context, '3', 'Envía el comando: POST /reset con ese PIN'),
+          _step(context, '4',
               'O presiona el botón EN (Enable) del ESP32 durante 10 segundos'),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Alternativa rápida: sube el firmware de nuevo desde Arduino IDE — '
             'eso borra la flash y el ESP queda sin token.',
             style:
-                TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.5),
+                TextStyle(color: context.colors.textMuted, fontSize: 11, height: 1.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _step(String n, String text) => Padding(
+  Widget _step(BuildContext context, String n, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -690,20 +690,20 @@ class _HardResetInstructions extends StatelessWidget {
               height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.warning.withOpacity(0.2),
+                color: context.colors.warning.withOpacity(0.2),
               ),
               alignment: Alignment.center,
               child: Text(n,
-                  style: const TextStyle(
-                      color: AppTheme.warning,
+                  style: TextStyle(
+                      color: context.colors.warning,
                       fontSize: 10,
                       fontWeight: FontWeight.w700)),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(text,
-                  style: const TextStyle(
-                      color: AppTheme.textSecondary,
+                  style: TextStyle(
+                      color: context.colors.textSecondary,
                       fontSize: 12,
                       height: 1.4)),
             ),
@@ -736,15 +736,15 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.bgCard,
+      backgroundColor: context.colors.bgCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.lock_reset_rounded, color: AppTheme.warning, size: 22),
+          Icon(Icons.lock_reset_rounded, color: context.colors.warning, size: 22),
           SizedBox(width: 10),
           Text('Resetear dispositivo',
               style: TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: context.colors.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 17)),
         ],
@@ -753,23 +753,23 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'El PIN de 6 dígitos aparece en el Monitor Serial del Arduino IDE al arrancar el ESP32:',
             style: TextStyle(
-                color: AppTheme.textSecondary, fontSize: 13, height: 1.5),
+                color: context.colors.textSecondary, fontSize: 13, height: 1.5),
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.bgSecondary,
+              color: context.colors.bgSecondary,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.divider),
+              border: Border.all(color: context.colors.divider),
             ),
-            child: const Text(
+            child: Text(
               '[Sec] 07:00:00  event=reset_pin_XXXXXX',
               style: TextStyle(
-                  color: AppTheme.accent,
+                  color: context.colors.accent,
                   fontSize: 11,
                   fontFamily: 'monospace'),
             ),
@@ -779,8 +779,8 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
             controller: _pinCtrl,
             keyboardType: TextInputType.number,
             maxLength: 6,
-            style: const TextStyle(
-                color: AppTheme.textPrimary,
+            style: TextStyle(
+                color: context.colors.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 8),
@@ -793,19 +793,19 @@ class _ResetPinDialogState extends State<_ResetPinDialog> {
           if (_dialogError != null) ...[
             const SizedBox(height: 10),
             Text(_dialogError!,
-                style: const TextStyle(color: AppTheme.danger, fontSize: 12)),
+                style: TextStyle(color: context.colors.danger, fontSize: 12)),
           ],
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar',
-              style: TextStyle(color: AppTheme.textSecondary)),
+          child: Text('Cancelar',
+              style: TextStyle(color: context.colors.textSecondary)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.warning,
+            backgroundColor: context.colors.warning,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),

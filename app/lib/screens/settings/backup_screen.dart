@@ -35,13 +35,13 @@ class BackupScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.bgCard,
+        backgroundColor: context.colors.bgCard,
         title: Text(ctx.tr('backup.confirmTitle')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(when(backup.createdAt), style: const TextStyle(color: AppTheme.textSecondary)),
+            Text(when(backup.createdAt), style: TextStyle(color: context.colors.textSecondary)),
             const SizedBox(height: 12),
             Text(ctx.tr('backup.willReplace'), style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
@@ -49,7 +49,7 @@ class BackupScreen extends StatelessWidget {
             Text('• ${ctx.tr('backup.zones', {'n': '${plan.zonesReplaced}'})}'),
             if (plan.schedulesKept > 0) ...[
               const SizedBox(height: 10),
-              Text(ctx.tr('backup.keeps'), style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              Text(ctx.tr('backup.keeps'), style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
             ],
           ],
         ),
@@ -69,26 +69,26 @@ class BackupScreen extends StatelessWidget {
     final backups = context.watch<BackupProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
-      appBar: AppBar(backgroundColor: AppTheme.bgPrimary, title: Text(context.tr('backup.title'))),
+      backgroundColor: context.colors.bgPrimary,
+      appBar: AppBar(backgroundColor: context.colors.bgPrimary, title: Text(context.tr('backup.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppTheme.bgCard,
+              color: context.colors.bgCard,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.divider),
+              border: Border.all(color: context.colors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr('backup.last'), style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                Text(context.tr('backup.last'), style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
                 const SizedBox(height: 4),
                 Text(
                   backups.last == null ? context.tr('backup.never') : when(backups.last!.createdAt),
-                  style: const TextStyle(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: context.colors.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 14),
                 ElevatedButton.icon(
@@ -103,17 +103,17 @@ class BackupScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(context.tr('backup.list'),
-              style: const TextStyle(
-                  color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+              style: TextStyle(
+                  color: context.colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
           const SizedBox(height: 10),
           for (final b in backups.backups)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
               decoration: BoxDecoration(
-                color: AppTheme.bgCard,
+                color: context.colors.bgCard,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.divider),
+                border: Border.all(color: context.colors.divider),
               ),
               child: Row(
                 children: [
@@ -122,11 +122,11 @@ class BackupScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(when(b.createdAt),
-                            style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w600)),
                         Text(
                           '${context.tr('backup.schedules', {'n': '${b.schedules.length}'})}'
                           ' · ${context.tr('backup.zones', {'n': '${b.zones.length}'})}',
-                          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                          style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
                         ),
                       ],
                     ),
