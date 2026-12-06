@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  AquaControl – Firmware ESP32  v3.8  (Multizona + Avisos + Humedad + Lluvia + Historial + Confiabilidad + Acceso compartido)
+ *  AquaControl – Firmware ESP32  v3.9  (Multizona + Avisos + Humedad + Lluvia + Historial + Confiabilidad + Acceso compartido)
  * ============================================================
  *
  *  Hardware:
@@ -36,6 +36,12 @@
 #include <esp_system.h>
 #include <esp_random.h>
 #include <time.h>
+// Sensor de humedad: false si no hay ninguno conectado (ver moisture.h).
+// Debe definirse antes de incluir moisture.h.
+// false si NO hay sensor de humedad conectado: la entrada flota y daría lecturas
+// inventadas. Con false la humedad sale "sin sensor" y el riego inteligente
+// riega lo programado y avisa (falla segura).
+#define MOISTURE_SENSOR_ENABLED false
 #include "smart_irrigation.h"   // incluye moisture.h
 #include "rain.h"               // sensor de lluvia (y rain_logic.h)
 #include "history_log.h"        // registro de riegos (Sprint 8)
@@ -43,7 +49,7 @@
 #include "reliability.h"         // fallas de válvula, latido y reconexión (Sprint 9)
 
 // ─── Configuración ───────────────────────────────────────────────────────────
-#define FW_VERSION         "3.8"
+#define FW_VERSION         "3.9"
 #define MDNS_NAME          "aquacontrol"
 #define SDA_PIN            21
 #define SCL_PIN            22
@@ -67,9 +73,11 @@ const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
 // true solo si cada zona tiene sensor de retroalimentación conectado;
 // sin sensor, las entradas quedan flotando y se detectarían fallas falsas.
 #define FAULT_DETECTION    false
+// Interruptores de los sensores: ponlos en true cuando los conectes. El de
+// humedad (MOISTURE_SENSOR_ENABLED) está arriba, antes de los #include.
 // false si NO hay sensor de lluvia conectado: una entrada analógica sin sensor
 // flota y puede leer "mojado", y entonces todos los riegos se pospondrían.
-#define RAIN_SENSOR_ENABLED true
+#define RAIN_SENSOR_ENABLED false
 // La detección de válvula usa FAULT_INRUSH_MS y FAULT_CONFIRM_MS (reliability.h)
 #define MAX_MANUAL_MIN     120           // riego manual máximo (min)
 #define MAX_SCHEDULE_MIN   120           // duración máxima de una programación (min)
