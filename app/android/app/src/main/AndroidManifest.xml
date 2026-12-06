@@ -7,7 +7,7 @@
     <!-- Pronóstico del clima: basta la ubicación aproximada -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
-        android:label="H2Control"
+        android:label="AquaControl"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

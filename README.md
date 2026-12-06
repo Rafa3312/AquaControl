@@ -1,8 +1,8 @@
-# AquaControl (H2Control)
+# AquaControl
 
 ![CI](https://github.com/Rafa3312/AquaControl/actions/workflows/ci.yml/badge.svg)
 
-Aplicación móvil (Flutter + Firebase) para controlar y monitorear un sistema de riego automatizado mediante un microcontrolador ESP32 (firmware AquaControl v3.1).
+Aplicación móvil (Flutter + Firebase) para controlar y monitorear un sistema de riego automatizado mediante un microcontrolador ESP32 (firmware AquaControl v3.9).
 
 ## Descripción
 
