@@ -4,6 +4,7 @@ import '../../l10n/app_strings.dart';
 import '../../l10n/tr.dart';
 import '../../models/units.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/device_provider.dart';
 import '../../providers/preferences_provider.dart';
 import '../../theme/app_theme.dart';
 import '../notifications/notifications_screen.dart';
@@ -20,6 +21,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final prefs = context.watch<PreferencesProvider>();
     final auth = context.watch<AuthProvider>();
+    final device = context.watch<DeviceProvider>();
 
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
@@ -62,6 +64,17 @@ class SettingsScreen extends StatelessWidget {
                   VolumeUnit.gallons: context.tr('settings.gallons'),
                 },
                 onChanged: prefs.setUnits,
+              ),
+              const Divider(height: 1, color: AppTheme.divider),
+              _Choice<bool>(
+                title: context.tr('channel.title'),
+                subtitle: context.tr('channel.help'),
+                value: device.simulando,
+                options: {
+                  false: context.tr('channel.wifi'),
+                  true: context.tr('channel.simulator'),
+                },
+                onChanged: device.usarSimulador,
               ),
               const Divider(height: 1, color: AppTheme.divider),
               _Link(

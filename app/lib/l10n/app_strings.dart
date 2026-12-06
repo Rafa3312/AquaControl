@@ -134,6 +134,14 @@ class AppStrings {
     'weather.error.location': 'No se pudo obtener la ubicación. Busca tu ciudad.',
     'weather.error.shortName': 'Escribe al menos 3 letras.',
     'weather.error.noResults': 'No se encontró esa ciudad.',
+    // Canal de comunicación (patrón Strategy)
+    'channel.title': 'Conexión con el programador',
+    'channel.help': 'El simulador permite usar la app sin el equipo. No riega de verdad.',
+    'channel.wifi': 'Wi-Fi local',
+    'channel.simulator': 'Simulador',
+    'channel.banner': 'Simulador activo: no se está regando de verdad.',
+    'channel.exit': 'Salir',
+    'channel.try': 'Probar con el simulador (sin equipo)',
     // Respaldo
     'backup.title': 'Respaldo y restauración',
     'backup.last': 'Último respaldo',
@@ -273,6 +281,14 @@ class AppStrings {
     'weather.error.location': 'Could not get your location. Search your city.',
     'weather.error.shortName': 'Type at least 3 letters.',
     'weather.error.noResults': 'That city was not found.',
+    // Communication channel (Strategy pattern)
+    'channel.title': 'Connection to the controller',
+    'channel.help': 'The simulator lets you use the app without the hardware. It does not water for real.',
+    'channel.wifi': 'Local Wi-Fi',
+    'channel.simulator': 'Simulator',
+    'channel.banner': 'Simulator on: nothing is actually being watered.',
+    'channel.exit': 'Exit',
+    'channel.try': 'Try the simulator (no hardware)',
     // Backup
     'backup.title': 'Backup and restore',
     'backup.last': 'Last backup',

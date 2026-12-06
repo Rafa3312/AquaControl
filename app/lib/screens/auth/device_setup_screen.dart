@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
@@ -288,6 +289,15 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
   }
 
   // ─── UI ──────────────────────────────────────────────────────────────────
+  /// Cambia al canal simulado (patrón Strategy) y entra a la app.
+  Future<void> _useSimulator() async {
+    await context.read<DeviceProvider>().usarSimulador(true);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // El botón atrás de Android hace lo mismo que "Volver"
@@ -337,6 +347,15 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
                             foregroundColor: AppTheme.textSecondary,
                             padding: EdgeInsets.zero,
                           ),
+                        ),
+                      ),
+                      // Sin el equipo se puede recorrer la app con el simulador
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: _useSimulator,
+                          icon: const Icon(Icons.science_outlined, size: 18),
+                          label: Text(context.tr('channel.try')),
                         ),
                       ),
                       const SizedBox(height: 8),
