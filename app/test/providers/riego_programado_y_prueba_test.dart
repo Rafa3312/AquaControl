@@ -115,17 +115,25 @@ void main() {
       expect(device.clockSyncs, [now]);
     });
 
-    test('con diferencia menor o igual a 20 s no se toca el reloj', () async {
-      device.status = {'rtc': '2026-11-20T03:43:20', 'zones': []};
+    test('con diferencia menor o igual a 5 s no se toca el reloj', () async {
+      device.status = {'rtc': '2026-11-20T03:43:05', 'zones': []};
       await irrigation.syncStatus();
-      device.status = {'rtc': '2026-11-20T03:42:40', 'zones': []};
+      device.status = {'rtc': '2026-11-20T03:42:55', 'zones': []};
       await irrigation.syncStatus();
 
       expect(device.clockSyncs, isEmpty);
     });
 
-    test('con 21 s de diferencia sí, pero solo un intento por minuto', () async {
-      device.status = {'rtc': '2026-11-20T03:43:21', 'zones': []};
+    test('un ESP32 11 s atrasado (riego 4:18 que empezaba 4:18:11) se corrige', () async {
+      device.status = {'rtc': '2026-11-20T03:42:49', 'zones': []};
+
+      await irrigation.syncStatus();
+
+      expect(device.clockSyncs, [now]);
+    });
+
+    test('con 6 s de diferencia sí, pero solo un intento por minuto', () async {
+      device.status = {'rtc': '2026-11-20T03:43:06', 'zones': []};
 
       await irrigation.syncStatus();
       await irrigation.syncStatus();
@@ -151,13 +159,13 @@ void main() {
       expect(DeviceClock.parse('2026-11-20T03:60:00'), isNull);
     });
 
-    test('mide el desfase con signo y decide cuándo corregir (límite de 20 s)', () {
+    test('mide el desfase con signo y decide cuándo corregir (límite de 5 s)', () {
       final phone = DateTime(2026, 11, 20, 3, 43, 0);
       expect(DeviceClock.driftSeconds(DateTime(2026, 11, 20, 3, 41, 0), phone), -120);
       expect(DeviceClock.driftSeconds(DateTime(2026, 11, 20, 3, 43, 30), phone), 30);
-      expect(DeviceClock.needsSync('2026-11-20T03:43:20', phone), isFalse);
-      expect(DeviceClock.needsSync('2026-11-20T03:43:21', phone), isTrue);
-      expect(DeviceClock.needsSync('2026-11-20T03:42:39', phone), isTrue);
+      expect(DeviceClock.needsSync('2026-11-20T03:43:05', phone), isFalse);
+      expect(DeviceClock.needsSync('2026-11-20T03:43:06', phone), isTrue);
+      expect(DeviceClock.needsSync('2026-11-20T03:42:54', phone), isTrue);
       expect(DeviceClock.needsSync('basura', phone), isFalse);
     });
 

@@ -6,7 +6,9 @@
 /// ambas horas y corrige el reloj del programador cuando difieren.
 class DeviceClock {
   /// Diferencia máxima tolerada antes de corregir el reloj del programador.
-  static const int maxDriftSeconds = 20;
+  /// Con 20 s, un riego programado a las 4:18 podía empezar a las 4:18:11 en el
+  /// reloj del teléfono; con 5 s llega al minuto que se eligió.
+  static const int maxDriftSeconds = 5;
 
   /// Lee el campo "rtc" de GET /status ("AAAA-MM-DDTHH:MM:SS", hora local).
   /// Devuelve null si falta o no es una fecha válida.

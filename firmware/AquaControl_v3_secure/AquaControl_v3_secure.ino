@@ -329,7 +329,7 @@ void setup() {
   delay(300);
 
   Serial.println(F("\n╔═══════════════════════════════════╗"));
-  Serial.println(F("║  AquaControl  Firmware v3.3       ║"));
+  Serial.println(F("║  AquaControl  Firmware v" FW_VERSION "       ║"));
   Serial.println(F("╚═══════════════════════════════════╝"));
   Serial.printf("Device ID:  %s\n", getDeviceShortId().c_str());
   Serial.printf("Reset PIN:  %s  <- anota este numero\n", getResetPin().c_str());
@@ -455,6 +455,15 @@ void setup() {
         o["manual"] = zones[z].active && zones[z].manual;
         o["fault"]  = zones[z].fault;
         if (zones[z].active && zones[z].timed) o["stopAt"] = formatTime(zones[z].stopAt);
+        // Cuánto lleva regando y cuánto falta: la app los usa al reabrirse para
+        // no reiniciar el contador (el reloj del teléfono no sabe cuándo empezó)
+        if (zones[z].active) {
+          o["elapsed"] = (uint32_t)((millis() - zones[z].onSinceMs) / 1000UL);
+          if (zones[z].timed) {
+            int32_t left = (int32_t)zones[z].stopAt.unixtime() - (int32_t)now.unixtime();
+            o["remaining"] = left > 0 ? left : 0;
+          }
+        }
 
         if (zones[z].hold.active) o["rainHold"] = true;
 

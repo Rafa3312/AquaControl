@@ -40,9 +40,30 @@ con el contador en 0.
   pantalla vuelve a reflejar la realidad.
 - Con un firmware anterior a v3.6 el ESP32 se apaga por el `/off` de la app.
 
+## 3. El riego programado empieza 11 s tarde y el contador se reinicia (prueba en el teléfono)
+
+Probado en un ESP32 real el 6 de diciembre de 2026: una programación puesta a las 4:18 empezó
+a las 4:18:11 y terminó a las 4:22:11. Al cerrar la app por completo y abrirla con el riego en
+curso, el contador volvía a 00:00 aunque faltaban 20 s; y al acabar el riego el contador
+seguía corriendo hasta que se tocaba la pantalla.
+
+**Causas y correcciones:**
+
+- **11 s tarde:** la app solo ponía en hora el reloj del programador si difería más de 20 s del
+  teléfono. Ahora el límite es de **5 s** (`DeviceClock.maxDriftSeconds`), así el riego llega al
+  minuto que se eligió en el teléfono.
+- **Contador reiniciado:** la app contaba desde el momento en que *notaba* el riego. El
+  firmware v3.9 reporta en `GET /status`, por zona, `elapsed` (segundos regando) y `remaining`
+  (segundos que faltan). La app calcula la hora de inicio con `elapsed`, y si el contador se
+  desvía más de 3 s lo corrige. Con un firmware anterior se cuenta como antes.
+- **Contador que sigue al acabar:** con `remaining`, la app consulta el estado **1 s después de
+  la hora de fin** sin esperar al sondeo de 5 s.
+- El banner de arranque del monitor serie decía "v3.3" escrito a mano; ahora usa `FW_VERSION`.
+
 ## Pruebas
 
 - App: `riego_programado_y_prueba_test.dart` (prueba corta, sondeo, reloj y envío de
-  programaciones) y `scheduler_service_test.dart` (programación nueva activa).
+  programaciones), `contador_riego_test.dart` (contador al reabrir y al terminar) y
+  `scheduler_service_test.dart` (programación nueva activa).
 - Firmware en la PC: `firmware/tests/schedule_logic_test.cpp` (20 verificaciones: no dispara
   a las 3:43 ni a las 3:44:59, sí de 3:45:00 a 3:45:59, límites del día y duración en segundos).

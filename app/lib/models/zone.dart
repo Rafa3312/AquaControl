@@ -48,6 +48,11 @@ class ZoneStatus {
   final bool manual;
   final bool fault;
   final String? stopAt;
+
+  /// Segundos que lleva regando y segundos que faltan (firmware v3.9 o mayor;
+  /// null con uno anterior o sin hora de fin).
+  final int? elapsedSeconds;
+  final int? remainingSeconds;
   final MoistureReading? moisture;  // firmware v3.3+ con sensor de humedad
   final SmartRecord? lastSmart;     // última decisión del riego inteligente
 
@@ -57,9 +62,14 @@ class ZoneStatus {
     this.manual = false,
     this.fault = false,
     this.stopAt,
+    this.elapsedSeconds,
+    this.remainingSeconds,
     this.moisture,
     this.lastSmart,
   });
+
+  static int? _seconds(Object? value) =>
+      value is int && value >= 0 ? value : null;
 
   /// Lee el arreglo "zones" de /status. Si el firmware es anterior a la
   /// versión multizona (sin "zones"), toma "valve" como el estado de la zona 1.
@@ -80,6 +90,8 @@ class ZoneStatus {
           manual: item['manual'] == true,
           fault: item['fault'] == true,
           stopAt: item['stopAt'] as String?,
+          elapsedSeconds: _seconds(item['elapsed']),
+          remainingSeconds: _seconds(item['remaining']),
           moisture: MoistureReading.fromJson(item['moisture']),
           lastSmart: SmartRecord.fromJson(item['lastSmart']),
         );

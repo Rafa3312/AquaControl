@@ -53,6 +53,7 @@ class ZoneRuntime {
 class IrrigationProvider extends ChangeNotifier {
   DeviceProvider? _device;
   Timer?          _pollTimer;   // Consulta periódica al ESP cada 5s
+  final Map<int, Timer> _endChecks = {};  // consulta al cumplirse un riego
 
   final Map<int, ZoneRuntime> _zones = {
     for (final id in Zones.ids) id: ZoneRuntime(id),
@@ -148,13 +149,24 @@ class IrrigationProvider extends ChangeNotifier {
         z.status         = IrrigationStatus.active;
         z.manualOverride = zs.manual;
         z.scheduledRun   = !zs.manual;
-        z.startTime    ??= DateTime.now(); // no sobreescribir si ya tenía
+        // Con firmware v3.9+ se sabe desde cuándo riega; antes se contaba
+        // desde que la app lo notó (y al reabrirla el contador volvía a 0)
+        z.startTime = _startFrom(zs) ?? z.startTime ?? DateTime.now();
         changed = true;
       } else if (!zs.valveOpen && z.isActive) {
         // El ESP terminó de regar esa zona
         _finishSession(z);
         changed = true;
+      } else if (zs.valveOpen && z.isActive) {
+        // Corrige el contador si se desvió del real (por ejemplo, tras un
+        // riego que la app inició con otra hora)
+        final real = _startFrom(zs);
+        if (real != null && z.startTime != null &&
+            real.difference(z.startTime!).abs() > const Duration(seconds: 3)) {
+          z.startTime = real;
+        }
       }
+      _watchEnd(zs);
       if (z.fault != zs.fault || z.stopAt != zs.stopAt) {
         z.fault  = zs.fault;
         z.stopAt = zs.stopAt;
@@ -178,6 +190,23 @@ class IrrigationProvider extends ChangeNotifier {
       _rain = rain;  // solo cambia el valor crudo: no hace falta avisar
     }
     if (changed) notifyListeners();
+  }
+
+  /// Hora en que empezó a regar la zona, según los segundos que reporta el
+  /// programador (null si no los reporta).
+  DateTime? _startFrom(ZoneStatus zs) {
+    final elapsed = zs.elapsedSeconds;
+    return elapsed == null ? null : _now().subtract(Duration(seconds: elapsed));
+  }
+
+  /// Poco después de la hora de fin que reporta el programador, lo consulta de
+  /// nuevo sin esperar al siguiente sondeo: así el riego no aparece encendido
+  /// de más cuando acaba.
+  void _watchEnd(ZoneStatus zs) {
+    _endChecks.remove(zs.id)?.cancel();
+    final left = zs.remainingSeconds;
+    if (!zs.valveOpen || left == null) return;
+    _endChecks[zs.id] = Timer(Duration(seconds: left + 1), syncStatus);
   }
 
   /// Guarda el estado recibido (como mucho cada 30 s) para mostrarlo sin conexión.
@@ -342,6 +371,9 @@ class IrrigationProvider extends ChangeNotifier {
   @override
   void dispose() {
     _pollTimer?.cancel();
+    for (final t in _endChecks.values) {
+      t.cancel();
+    }
     _device?.removeListener(_onDeviceChanged);
     super.dispose();
   }
