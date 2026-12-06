@@ -18,6 +18,13 @@ suficiente* (riego inteligente) o *Pospuesto por lluvia*. **Sin sensor de lluvia
 la entrada flotante puede leer "mojado" y posponer todos los riegos: pon
 `RAIN_SENSOR_ENABLED false` en el firmware.
 
+**Interruptores de sensores (firmware v3.9).** Sin sensor de humedad pasa lo mismo: la entrada
+flota y da porcentajes inventados. `MOISTURE_SENSOR_ENABLED false` (arriba del `.ino`) hace que
+toda lectura sea "sin sensor": la app lo muestra así y el riego inteligente riega lo programado
+y avisa (falla segura). La versión entregada los trae en `false` porque el equipo de la demo no
+tiene esos sensores; al conectarlos, cámbialos a `true` y vuelve a cargar el firmware. La prueba
+`firmware/tests/moisture_switch_test.cpp` comprueba el interruptor en la PC.
+
 ## 2. La prueba de riego de 10 s no se apaga (el contador vuelve a 0)
 
 **Causa:** el firmware solo entendía minutos, así que la app mandaba la prueba de 10 s como

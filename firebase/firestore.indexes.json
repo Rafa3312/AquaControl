@@ -2,6 +2,14 @@
   "indexes": [],
   "fieldOverrides": [
     {
+      "collectionGroup": "shares",
+      "fieldPath": "email",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "history",
       "fieldPath": "expireAt",
       "ttl": true,
