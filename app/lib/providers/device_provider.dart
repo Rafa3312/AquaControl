@@ -495,6 +495,17 @@ class DeviceProvider extends ChangeNotifier {
     } catch (_) { return null; }
   }
 
+  /// Riegos guardados en el programador (null si no respondió o es un firmware
+  /// anterior a v4.0 que no tiene /history).
+  Future<Map<String, dynamic>?> getHistory() async {
+    try {
+      final res = await canal.consultarHistorial();
+      return res != null && res['ok'] == true ? res : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Enciende una zona (1..Zones.count).
   /// [durationSeconds] > 0 pide una prueba corta (firmware v3.6 o mayor).
   Future<bool> turnOn({

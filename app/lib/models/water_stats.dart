@@ -1,4 +1,5 @@
 import '../utils/local_time.dart';
+import 'irrigation_record.dart';
 import 'zone.dart';
 
 /// Periodos de Reportes: Hoy, Semana, Mes y Año (HU-14 y HU-16).
@@ -86,6 +87,25 @@ class DailyStat {
   }
 
   static int _count(Object? v) => v is num && v >= 0 ? v.toInt() : 0;
+
+  /// Suma los riegos por día y zona, igual que la Cloud Function: solo los
+  /// completados y reducidos suman riegos y segundos; los omitidos y cancelados
+  /// cuentan como agua ahorrada.
+  static List<DailyStat> fromRecords(Iterable<IrrigationRecord> records) {
+    final byDay = <String, Map<int, ZoneDay>>{};
+    for (final r in records) {
+      final zones = byDay.putIfAbsent(dayKey(localDay(r.startAt)), () => {});
+      final day = zones[r.zone] ?? const ZoneDay();
+      final saved = r.outcome == IrrigationOutcome.skipped ||
+          r.outcome == IrrigationOutcome.cancelled;
+      zones[r.zone] = ZoneDay(
+        runs: day.runs + (r.watered ? 1 : 0),
+        seconds: day.seconds + (r.watered ? r.seconds : 0),
+        skipped: day.skipped + (saved ? 1 : 0),
+      );
+    }
+    return [for (final e in byDay.entries) DailyStat(e.key, e.value)];
+  }
 }
 
 /// Una barra de la gráfica de consumo: litros por zona en ese día, mes o zona.

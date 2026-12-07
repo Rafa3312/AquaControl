@@ -60,10 +60,31 @@ seguía corriendo hasta que se tocaba la pantalla.
   la hora de fin** sin esperar al sondeo de 5 s.
 - El banner de arranque del monitor serie decía "v3.3" escrito a mano; ahora usa `FW_VERSION`.
 
+## 4. Reportes vacío sin las Cloud Functions (plan Spark)
+
+El historial de Reportes lo escribía la Cloud Function `deviceHistory`, y las funciones piden el
+plan Blaze (tarjeta). Sin ellas el ESP32 guardaba los riegos (48 en su memoria) pero Reportes
+salía vacío.
+
+**Corrección (firmware v4.0 y app):**
+
+- El firmware responde `GET /history` (con el token de vinculación) con los riegos de su
+  memoria, en el mismo formato que mandaría a la nube.
+- La app los lee al abrir y al entrar a Reportes, los guarda en el teléfono (hasta 12 meses, por
+  cuenta, aunque el ESP32 ya los haya reemplazado en su memoria circular) y calcula las
+  estadísticas por día. Tienen el mismo id que usa la función, así que si algún día se despliega
+  la nube no se repiten: gana el dato de Firestore.
+- Al eliminar la cuenta en "Mis datos" también se borra el historial guardado en el teléfono.
+
+**Límite:** el historial solo llega al teléfono cuando está en la misma red que el programador;
+no se comparte entre teléfonos. Con la nube desplegada se vería desde cualquier lugar.
+
 ## Pruebas
 
 - App: `riego_programado_y_prueba_test.dart` (prueba corta, sondeo, reloj y envío de
   programaciones), `contador_riego_test.dart` (contador al reabrir y al terminar) y
   `scheduler_service_test.dart` (programación nueva activa).
+- App: `historial_local_test.dart` (historial leído del ESP32, memoria del teléfono y mezcla con
+  Firestore).
 - Firmware en la PC: `firmware/tests/schedule_logic_test.cpp` (20 verificaciones: no dispara
   a las 3:43 ni a las 3:44:59, sí de 3:45:00 a 3:45:59, límites del día y duración en segundos).

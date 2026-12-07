@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../providers/device_provider.dart';
+import '../providers/history_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/motion.dart';
@@ -22,8 +25,38 @@ class _MainScreenState extends State<MainScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   static const _tabs = [HomeTab(), ZonesTab(), ProgramsTab(), ReportsTab()];
+  static const _reportsIndex = 3;
+
+  late final DeviceProvider _device;
+  bool _wasConnected = false;
 
   void openDrawer() => _scaffoldKey.currentState?.openDrawer();
+
+  @override
+  void initState() {
+    super.initState();
+    _device = context.read<DeviceProvider>();
+    _device.addListener(_onDeviceChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
+  }
+
+  @override
+  void dispose() {
+    _device.removeListener(_onDeviceChanged);
+    super.dispose();
+  }
+
+  /// Al conectarse con el programador se leen sus riegos para Reportes.
+  void _onDeviceChanged() {
+    final connected = _device.isConnected;
+    if (connected && !_wasConnected) _syncHistory();
+    _wasConnected = connected;
+  }
+
+  void _syncHistory() {
+    if (!mounted) return;
+    context.read<HistoryProvider>().syncFromDevice(_device.getHistory);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +91,10 @@ class _MainScreenState extends State<MainScreen> {
           bottomNavigationBar: GlassNavBar(
             index: _currentIndex,
             items: destinations,
-            onChanged: (i) => setState(() => _currentIndex = i),
+            onChanged: (i) {
+              setState(() => _currentIndex = i);
+              if (i == _reportsIndex) _syncHistory(); // riegos nuevos al abrir Reportes
+            },
           ),
         ),
       ),

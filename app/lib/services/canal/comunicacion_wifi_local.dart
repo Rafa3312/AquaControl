@@ -49,6 +49,10 @@ class ComunicacionWifiLocal implements CanalComunicacion {
       _pedir(() => _client.get(_url('/status'), headers: _headers));
 
   @override
+  Future<Map<String, dynamic>?> consultarHistorial() =>
+      _pedir(() => _client.get(_url('/history'), headers: _headers));
+
+  @override
   Future<Map<String, dynamic>?> enviarComando(Comando comando, [Map<String, dynamic> datos = const {}]) =>
       _pedir(() => _client.post(_url(comando.ruta), headers: _headers, body: jsonEncode(datos)));
 

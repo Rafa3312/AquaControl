@@ -49,7 +49,7 @@
 #include "reliability.h"         // fallas de válvula, latido y reconexión (Sprint 9)
 
 // ─── Configuración ───────────────────────────────────────────────────────────
-#define FW_VERSION         "3.9"
+#define FW_VERSION         "4.0"
 #define MDNS_NAME          "aquacontrol"
 #define SDA_PIN            21
 #define SCL_PIN            22
@@ -322,6 +322,7 @@ void sendError(int code, const char* msg);
 void blinkLED(int times);
 void logSecure(const char* event);
 String formatTime(const DateTime& t);
+void histRecordToJson(JsonObject o, const HistRecord& r);
 
 // ══════════════════════════════════════════════════════════════════════════════
 void setup() {
@@ -630,6 +631,18 @@ void setup() {
     // un acceso compartido: el invitado tenía guardada la clave anterior y, con
     // esta, deja de poder controlar el programador por Wi-Fi local. Body:
     // {"token": "<clave nueva de al menos 32 caracteres>"}. Exige la clave actual.
+    // Historial guardado en el ESP32, del más antiguo al más reciente. La app lo
+    // lee por Wi-Fi local y lo muestra en Reportes cuando no hay una Cloud
+    // Function que lo reciba (HISTORY_URL vacía).
+    server.on("/history", HTTP_GET, []() {
+      if (!checkToken()) return;
+      JsonDocument doc;
+      doc["ok"]=true; doc["device"]=getDeviceShortId(); doc["lost"]=histLog.lost;
+      JsonArray arr=doc["records"].to<JsonArray>();
+      for (uint16_t i=0;i<histLog.count;i++) histRecordToJson(arr.add<JsonObject>(),histAt(histLog,i));
+      sendJson(200,doc);
+    });
+
     server.on("/rotate-token", HTTP_POST, []() {
       if (!checkToken()) return;
       JsonDocument doc;
@@ -1317,6 +1330,13 @@ void processHistory() {
   }
 }
 
+// Un riego como lo entienden la Cloud Function y la app.
+void histRecordToJson(JsonObject o, const HistRecord& r) {
+  o["at"]=r.at; o["zone"]=r.zone;
+  o["outcome"]=histOutcomeName(r.outcome); o["reason"]=histReasonName(r.reason);
+  o["seconds"]=r.seconds; o["manual"]=(r.manual==1);
+}
+
 // Devuelve el código HTTP (o un valor <= 0 si no hubo respuesta).
 int postHistory(const uint16_t* idx, uint16_t n) {
   WiFiClientSecure client;
@@ -1332,11 +1352,7 @@ int postHistory(const uint16_t* idx, uint16_t n) {
   d["uid"]=linkedUID; d["device"]=getDeviceShortId();
   JsonArray arr=d["records"].to<JsonArray>();
   for (uint16_t k=0;k<n;k++) {
-    const HistRecord& r=histAt(histLog,idx[k]);
-    JsonObject o=arr.add<JsonObject>();
-    o["at"]=r.at; o["zone"]=r.zone;
-    o["outcome"]=histOutcomeName(r.outcome); o["reason"]=histReasonName(r.reason);
-    o["seconds"]=r.seconds; o["manual"]=(r.manual==1);
+    histRecordToJson(arr.add<JsonObject>(),histAt(histLog,idx[k]));
   }
   String body; serializeJson(d,body);
 
