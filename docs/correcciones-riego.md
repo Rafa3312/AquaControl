@@ -58,6 +58,11 @@ seguía corriendo hasta que se tocaba la pantalla.
   desvía más de 3 s lo corrige. Con un firmware anterior se cuenta como antes.
 - **Contador que sigue al acabar:** con `remaining`, la app consulta el estado **1 s después de
   la hora de fin** sin esperar al sondeo de 5 s.
+- **Cuenta regresiva:** si el riego tiene hora de fin (programado o prueba corta), la tarjeta de la
+  zona muestra **lo que falta** ("Quedan 04:32") en lugar de lo transcurrido, y la línea de avance
+  usa la hora de fin exacta. El riego manual sin duración sigue contando hacia arriba. Al cerrar y
+  abrir la app el tiempo sigue igual porque sale del programador (`remaining`), no de la app.
+  Al llegar a 0 la app consulta cada segundo hasta que la válvula cierra.
 - El banner de arranque del monitor serie decía "v3.3" escrito a mano; ahora usa `FW_VERSION`.
 
 ## 4. Reportes vacío sin las Cloud Functions (plan Spark)

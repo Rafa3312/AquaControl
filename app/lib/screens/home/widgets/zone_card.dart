@@ -16,6 +16,10 @@ class ZoneCard extends StatelessWidget {
   final bool scheduledRun;
   final bool fault;
   final String elapsed;
+
+  /// Lo que falta para que termine ("04:32"); null si el riego no tiene fin
+  /// (manual) y entonces se muestra el tiempo transcurrido.
+  final String? remaining;
   final String? stopAt;
 
   /// Avance 0–1 del riego (null = sin hora de fin conocida).
@@ -38,6 +42,7 @@ class ZoneCard extends StatelessWidget {
     required this.scheduledRun,
     required this.fault,
     required this.elapsed,
+    this.remaining,
     required this.stopAt,
     required this.progress,
     required this.nextRun,
@@ -48,7 +53,7 @@ class ZoneCard extends StatelessWidget {
   });
 
   String get _headline {
-    if (active) return 'Regando $elapsed';
+    if (active) return remaining != null ? 'Quedan $remaining' : 'Regando $elapsed';
     if (fault) return 'Falla en la válvula';
     return 'Sin regar';
   }
