@@ -193,7 +193,10 @@ class _ZoneCard extends StatelessWidget {
     if (zone.isActive) {
       final stop =
           zone.stopAt != null ? ' · se apaga a las ${zone.stopAt}' : '';
-      return 'Regando desde hace ${zone.elapsedTime}$stop';
+      final left = zone.remainingTime;
+      return left != null
+          ? 'Regando, quedan $left$stop'
+          : 'Regando desde hace ${zone.elapsedTime}$stop';
     }
     return scheduleName != null
         ? 'Programación activa: $scheduleName'

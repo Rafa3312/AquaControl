@@ -103,6 +103,68 @@ void main() {
     });
   });
 
+  group('cuenta regresiva', () {
+    test('un riego con hora de fin muestra lo que falta, también al reabrir la app', () async {
+      device.status = estado(elapsed: 100, remaining: 200);
+
+      await irrigation.syncStatus();
+
+      final z = irrigation.zone(1);
+      expect(z.remainingTime, anyOf('03:20', '03:19'));
+      expect(z.progress, closeTo(100 / 300, 0.02));
+    });
+
+    test('con más de una hora usa horas:minutos:segundos', () async {
+      device.status = estado(elapsed: 0, remaining: 3900);
+
+      await irrigation.syncStatus();
+
+      expect(irrigation.zone(1).remainingTime, anyOf('1:05:00', '1:04:59'));
+    });
+
+    test('un riego manual sin duración no tiene cuenta regresiva', () async {
+      device.status = estado(elapsed: 30);
+
+      await irrigation.syncStatus();
+
+      expect(irrigation.zone(1).remainingTime, isNull);
+      expect(irrigation.zone(1).progress, isNull);
+    });
+
+    test('la prueba corta empieza la cuenta regresiva en su duración', () async {
+      await irrigation.turnOnTest(seconds: 30, zone: 1);
+
+      expect(irrigation.zone(1).remainingTime, anyOf('00:30', '00:29'));
+    });
+
+    test('los redondeos de 2 s o menos no mueven la cuenta', () async {
+      device.status = estado(elapsed: 100, remaining: 200);
+      await irrigation.syncStatus();
+      final antes = irrigation.zone(1).endsAt;
+
+      device.status = estado(elapsed: 101, remaining: 199);
+      await irrigation.syncStatus();
+      expect(irrigation.zone(1).endsAt, antes);
+
+      device.status = estado(elapsed: 110, remaining: 150); // cambió de verdad
+      await irrigation.syncStatus();
+      expect(irrigation.zone(1).endsAt, isNot(antes));
+    });
+
+    test('al terminar el riego se borra la cuenta y nunca baja de cero', () async {
+      device.status = estado(elapsed: 10, remaining: 30);
+      await irrigation.syncStatus();
+      irrigation.zone(1).endsAt = DateTime.now().subtract(const Duration(seconds: 5));
+      expect(irrigation.zone(1).remainingTime, '00:00');
+
+      device.status = estado(abierta: false);
+      await irrigation.syncStatus();
+
+      expect(irrigation.zone(1).endsAt, isNull);
+      expect(irrigation.zone(1).remainingTime, isNull);
+    });
+  });
+
   group('ZoneStatus', () {
     test('lee "elapsed" y "remaining" y descarta valores inválidos', () {
       final zonas = ZoneStatus.listFromStatus({

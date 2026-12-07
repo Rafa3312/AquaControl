@@ -153,8 +153,10 @@ class _HomeTabState extends State<HomeTab> {
                     scheduledRun: irr.zone(zone).scheduledRun,
                     fault: irr.zone(zone).fault,
                     elapsed: irr.zone(zone).elapsedTime,
+                    remaining: irr.zone(zone).remainingTime,
                     stopAt: irr.zone(zone).stopAt,
-                    progress: DayPlan.progress(irr.zone(zone).startTime, irr.zone(zone).stopAt, now),
+                    progress: irr.zone(zone).progress ??
+                        DayPlan.progress(irr.zone(zone).startTime, irr.zone(zone).stopAt, now),
                     nextRun: DayPlan.next(sched.activeScheduleFor(zone), now),
                     smart: smart.settingsFor(zone).enabled,
                     onSelect: () => irr.selectZone(zone),
