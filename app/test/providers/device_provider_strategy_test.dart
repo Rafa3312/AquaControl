@@ -32,6 +32,9 @@ class _CanalEspia implements CanalComunicacion {
   bool get disponible => true;
 
   @override
+  Future<Map<String, dynamic>?> consultarHistorial() async => {'ok': true, 'records': <Object>[]};
+
+  @override
   Future<Map<String, dynamic>?> consultarEstado() async {
     pedidos.add('estado');
     return respuesta;
@@ -42,6 +45,14 @@ class _CanalEspia implements CanalComunicacion {
     pedidos.add('${comando.name} $datos');
     return respuesta;
   }
+}
+
+/// Canal cuyo historial lanza una excepción.
+class _CanalQueFalla extends _CanalEspia {
+  _CanalQueFalla() : super('falla');
+
+  @override
+  Future<Map<String, dynamic>?> consultarHistorial() async => throw Exception('sin red');
 }
 
 /// Contexto del patrón Strategy (DeviceProvider): usa solo la interfaz y
@@ -63,6 +74,21 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     wifi = _CanalEspia('wifi');
     simulado = _CanalEspia('simulado');
+  });
+
+  test('getHistory devuelve los riegos del canal y null si no responde o falla', () async {
+    final device = build();
+    expect((await device.getHistory())!['records'], isEmpty);
+
+    final fallido = DeviceProvider(
+      auth: _SinSesion(),
+      firestore: FakeFirebaseFirestore(),
+      canalWifi: _CanalQueFalla(),
+      canalSimulado: simulado,
+    );
+    expect(await fallido.getHistory(), isNull);
+    device.dispose();
+    fallido.dispose();
   });
 
   test('arranca con el canal Wi-Fi y sin conexión', () async {

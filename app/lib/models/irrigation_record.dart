@@ -116,6 +116,45 @@ class IrrigationRecord {
     );
   }
 
+  /// Un riego tal como lo reporta el ESP32 en GET /history (firmware v4.0+):
+  /// `at` son los segundos desde 1970 de la hora **local** (UTC-6). El id es el
+  /// mismo que le pone la Cloud Function, así un riego no se repite si llega
+  /// por los dos caminos. Devuelve null si no es un registro válido.
+  static IrrigationRecord? fromDevice(Object? raw) {
+    if (raw is! Map) return null;
+    final at = raw['at'];
+    final zone = raw['zone'];
+    final seconds = raw['seconds'];
+    final outcome = _byName(IrrigationOutcome.values, raw['outcome']);
+    final reason = _byName(IrrigationReason.values, raw['reason']);
+    // 2020-01-01 a 2100-01-01: descarta un reloj sin ajustar (RTC en 2000)
+    if (at is! int || at < 1577836800 || at > 4102444800) return null;
+    if (zone is! int || !Zones.isValid(zone)) return null;
+    if (seconds is! int || seconds < 0 || seconds > 86400) return null;
+    if (outcome == null || reason == null) return null;
+    return IrrigationRecord(
+      id: '${at}_${zone}_${outcome.name}',
+      startAt: DateTime.fromMillisecondsSinceEpoch(
+          (at - kLocalOffset.inSeconds) * 1000,
+          isUtc: true),
+      zone: zone,
+      outcome: outcome,
+      reason: reason,
+      seconds: seconds,
+      manual: raw['manual'] == true,
+    );
+  }
+
+  /// Para guardar los riegos leídos del ESP32 en el teléfono.
+  Map<String, dynamic> toJson() => {
+        'at': startAt.millisecondsSinceEpoch ~/ 1000 + kLocalOffset.inSeconds,
+        'zone': zone,
+        'outcome': outcome.name,
+        'reason': reason.name,
+        'seconds': seconds,
+        'manual': manual,
+      };
+
   static T? _byName<T extends Enum>(List<T> values, Object? name) {
     for (final v in values) {
       if (v.name == name) return v;

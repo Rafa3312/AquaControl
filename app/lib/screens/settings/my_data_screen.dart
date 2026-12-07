@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/tr.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/history_provider.dart';
 import '../../services/account_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -64,6 +65,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
     final deleted = context.trRead('mydata.deleted');
     final reauth = context.trRead('mydata.reauth');
     final failed = context.trRead('backup.failed');
+    final history = context.read<HistoryProvider>();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -81,6 +83,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       ),
     );
     if (ok != true) return;
+    await history.clearLocal(); // también el historial guardado en este teléfono
     final result = await _service.deleteAll(uid);
     if (!mounted) return;
     if (result == null) {

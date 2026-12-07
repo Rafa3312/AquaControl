@@ -33,6 +33,11 @@ class ComunicacionSimulada implements CanalComunicacion {
   @override
   bool get disponible => true;
 
+  /// El simulador no riega de verdad: no tiene historial (para ver uno completo
+  /// está el modo demostración de Reportes).
+  @override
+  Future<Map<String, dynamic>?> consultarHistorial() async => {'ok': true, 'records': <Object>[]};
+
   @override
   Future<Map<String, dynamic>?> consultarEstado() async {
     _avanzar();

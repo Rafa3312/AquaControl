@@ -26,6 +26,9 @@ class _CanalContador implements CanalComunicacion {
   bool get disponible => true;
 
   @override
+  Future<Map<String, dynamic>?> consultarHistorial() async => {'ok': true, 'records': <Object>[]};
+
+  @override
   Future<Map<String, dynamic>?> consultarEstado() async {
     consultas++;
     return {'ok': true, 'valve': valvula};

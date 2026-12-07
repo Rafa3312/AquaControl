@@ -38,6 +38,10 @@ abstract class CanalComunicacion {
   /// Estado del programador (formato de GET /status) o null si no respondió.
   Future<Map<String, dynamic>?> consultarEstado();
 
+  /// Riegos que guarda el programador (formato de GET /history, firmware v4.0
+  /// o mayor) o null si no respondió.
+  Future<Map<String, dynamic>?> consultarHistorial();
+
   /// Envía una orden. Devuelve la respuesta (`{"ok": true, ...}`) o null si no
   /// respondió.
   Future<Map<String, dynamic>?> enviarComando(Comando comando, [Map<String, dynamic> datos = const {}]);

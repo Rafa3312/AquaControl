@@ -31,6 +31,8 @@ void main() {
         final Map<String, dynamic>? respuesta;
         if (req.url.path == '/status') {
           respuesta = await equipo.consultarEstado();
+        } else if (req.url.path == '/history') {
+          respuesta = await equipo.consultarHistorial();
         } else {
           final comando = Comando.values.firstWhere((c) => c.ruta == req.url.path);
           respuesta = await equipo.enviarComando(comando, jsonDecode(req.body) as Map<String, dynamic>);
@@ -60,6 +62,12 @@ void main() {
         expect(canal.disponible, isTrue);
         expect(abierta(estado!, 1), isFalse);
         expect(abierta(estado, 2), isFalse);
+      });
+
+      test('consultarHistorial responde con la lista de riegos (vacía si no ha regado)', () async {
+        final historial = await canal.consultarHistorial();
+        expect(historial!['ok'], isTrue);
+        expect(historial['records'], isEmpty);
       });
 
       test('una prueba de 10 s enciende solo esa zona y se apaga sola a los 10 s', () async {

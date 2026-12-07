@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/irrigation_record.dart';
 import '../models/water_stats.dart';
 import '../models/zone.dart';
@@ -13,6 +15,9 @@ import '../utils/demo_history.dart';
 ///   la Cloud Function deviceHistory con lo que guarda el ESP32.
 /// - Estadísticas: lee users/{uid}/dailyStats (un resumen por día). Así un año
 ///   son ~365 lecturas y no miles de riegos.
+/// - Sin Cloud Function (plan Spark): el firmware v4.0 responde GET /history con
+///   los riegos de su memoria; la app los lee por Wi-Fi local, los guarda en el
+///   teléfono y los mezcla con los de Firestore (mismo id: no se repiten).
 /// - Litros: son una estimación (minutos × caudal de la zona). El caudal de
 ///   cada zona se guarda en users/{uid}/zones/{id}.flowLpm y se puede ajustar.
 class HistoryProvider extends ChangeNotifier {
@@ -30,6 +35,11 @@ class HistoryProvider extends ChangeNotifier {
 
   List<IrrigationRecord> _records = [];
   List<DailyStat> _days = [];
+
+  /// Riegos leídos del ESP32 (guardados también en el teléfono).
+  List<IrrigationRecord> _local = [];
+  static const int _localLimit = 1000;
+  static const Duration _localRetention = Duration(days: 365);
   final Map<int, double> _flows = {};
 
   // Modo demostración: datos simulados solo en memoria (no toca Firestore)
@@ -70,10 +80,32 @@ class HistoryProvider extends ChangeNotifier {
   /// Riegos del periodo: los de Firestore o, en demostración, los simulados
   /// del mismo periodo.
   List<IrrigationRecord> get _source {
-    final demo = _demo;
-    if (demo == null) return _records;
     final start = _period.range(_clock()).startInstant;
-    return demo.records.where((r) => !r.startAt.isBefore(start)).take(listLimit).toList();
+    final demo = _demo;
+    if (demo != null) {
+      return demo.records.where((r) => !r.startAt.isBefore(start)).take(listLimit).toList();
+    }
+    if (_local.isEmpty) return _records;
+    // los de Firestore ganan si un riego llega por los dos caminos
+    final byId = {
+      for (final r in _local)
+        if (!r.startAt.isBefore(start)) r.id: r,
+      for (final r in _records) r.id: r,
+    };
+    final all = byId.values.toList()..sort((a, b) => b.startAt.compareTo(a.startAt));
+    return all.take(listLimit).toList();
+  }
+
+  /// Resúmenes por día: los de Firestore y, para los días que no tienen, los
+  /// calculados con los riegos leídos del ESP32.
+  List<DailyStat> get _allDays {
+    if (_local.isEmpty) return _days;
+    final have = {for (final d in _days) d.date};
+    return [
+      ..._days,
+      for (final d in DailyStat.fromRecords(_local))
+        if (!have.contains(d.date)) d,
+    ];
   }
 
   /// Si la lista llegó al límite: puede haber riegos más antiguos sin mostrar.
@@ -86,7 +118,7 @@ class HistoryProvider extends ChangeNotifier {
   WaterStats get stats => WaterStats.compute(
         period: _period,
         now: _clock(),
-        days: _demo?.days ?? _days,
+        days: _demo?.days ?? _allDays,
         flowLpm: {for (final z in Zones.ids) z: flowOf(z)},
         zone: _zone,
       );
@@ -96,6 +128,89 @@ class HistoryProvider extends ChangeNotifier {
     _period = period;
     _subscribe();
     notifyListeners();
+  }
+
+  /// Lee los riegos que guarda el ESP32 ([fetch] es GET /history), los junta
+  /// con los que ya estaban en el teléfono y los guarda. Sin respuesta (otra
+  /// red, firmware anterior a v4.0) no cambia nada.
+  Future<void> syncFromDevice(Future<Map<String, dynamic>?> Function() fetch) async {
+    final uid = _uid;
+    if (uid == null || _demo != null) return;
+    final Map<String, dynamic>? res;
+    try {
+      res = await fetch();
+    } catch (_) {
+      return;
+    }
+    final raw = res?['records'];
+    if (raw is! List || uid != _uid) return;
+
+    final fresh = [
+      for (final r in raw)
+        if (IrrigationRecord.fromDevice(r) case final x?) x,
+    ];
+    // La memoria del ESP32 es circular (48 riegos): los más viejos que ya no
+    // están allí se conservan en el teléfono hasta 12 meses.
+    final oldest = _clock().subtract(_localRetention);
+    final merged = {
+      for (final r in _local)
+        if (r.startAt.isAfter(oldest)) r.id: r,
+      for (final r in fresh) r.id: r,
+    }.values.toList()
+      ..sort((a, b) => b.startAt.compareTo(a.startAt));
+    final next = merged.take(_localLimit).toList();
+    if (_sameIds(next, _local)) return;
+    _local = next;
+    notifyListeners();
+    await _saveLocal(uid);
+  }
+
+  static bool _sameIds(List<IrrigationRecord> a, List<IrrigationRecord> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
+  }
+
+  String _localKey(String uid) => 'history_local_$uid';
+
+  Future<void> _saveLocal(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_localKey(uid), jsonEncode([for (final r in _local) r.toJson()]));
+    } catch (e) {
+      debugPrint('[Historial] No se pudo guardar el historial local: $e');
+    }
+  }
+
+  Future<void> _loadLocal(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_localKey(uid));
+      if (raw == null || uid != _uid) return;
+      final list = jsonDecode(raw);
+      if (list is! List) return;
+      _local = [
+        for (final r in list)
+          if (IrrigationRecord.fromDevice(r) case final x?) x,
+      ];
+      notifyListeners();
+    } catch (_) {
+      // sin historial guardado o ilegible: se vuelve a leer del ESP32
+    }
+  }
+
+  /// Borra el historial guardado en este teléfono (al eliminar la cuenta).
+  Future<void> clearLocal() async {
+    final uid = _uid;
+    _local = [];
+    notifyListeners();
+    if (uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_localKey(uid));
+    } catch (_) {}
   }
 
   /// Carga datos simulados (6 meses) para la demostración del Sprint 8. No
@@ -154,6 +269,7 @@ class HistoryProvider extends ChangeNotifier {
     _demo = null;
     _records = [];
     _days = [];
+    _local = [];
     _flows.clear();
     _error = null;
     notifyListeners();
@@ -179,6 +295,7 @@ class HistoryProvider extends ChangeNotifier {
       onError: (e) => debugPrint('[Historial] Error al leer los caudales: $e'),
     );
     _subscribe();
+    await _loadLocal(uid);
   }
 
   /// (Re)suscribe el historial y los resúmenes al periodo elegido.
