@@ -43,6 +43,9 @@
 // riega lo programado y avisa (falla segura).
 #define MOISTURE_SENSOR_ENABLED false
 #include "smart_irrigation.h"   // incluye moisture.h
+// Sensor de lluvia: módulo de nivel de agua (S, +, -), da ~0 en seco y sube al
+// mojarse. Con un módulo YL-83 (AO alto en seco) pon false.
+#define RAIN_WET_IS_HIGH true
 #include "rain.h"               // sensor de lluvia (y rain_logic.h)
 #include "history_log.h"        // registro de riegos (Sprint 8)
 #include "schedule_logic.h"      // cuándo dispara una programación
@@ -77,7 +80,7 @@ const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
 // humedad (MOISTURE_SENSOR_ENABLED) está arriba, antes de los #include.
 // false si NO hay sensor de lluvia conectado: una entrada analógica sin sensor
 // flota y puede leer "mojado", y entonces todos los riegos se pospondrían.
-#define RAIN_SENSOR_ENABLED false
+#define RAIN_SENSOR_ENABLED true
 // La detección de válvula usa FAULT_INRUSH_MS y FAULT_CONFIRM_MS (reliability.h)
 #define MAX_MANUAL_MIN     120           // riego manual máximo (min)
 #define MAX_SCHEDULE_MIN   120           // duración máxima de una programación (min)

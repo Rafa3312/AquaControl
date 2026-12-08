@@ -80,5 +80,11 @@ con valores simulados y tabla de prioridades (lluvia → humedad → programaci�
 
 - Validar con **lluvia real** en exterior, con el sensor junto a la maceta (tarea de arrastre
   que se cerró en el Sprint 8, SB8-06).
-- Calibrar `RAIN_WET_RAW` (en `rain_logic.h`) con el sensor real.
+- ~~Calibrar `RAIN_WET_RAW` con el sensor real.~~ Hecho el 2026-12-08 con el módulo de nivel de
+  agua de 3 pines (S, +, −) en el GPIO36 (rotulado **VP** en la placa). Este módulo da la
+  polaridad contraria al YL-83: **seco 0-146, una gota o un rocío 1535-1835**. Se agregó
+  `RAIN_WET_IS_HIGH` (`rain_logic.h`) con umbral `RAIN_WET_RAW = 800` y el rango válido
+  0-4095; con una resistencia de 10 kΩ de S a GND, un sensor desconectado lee 0 y cuenta como
+  seco (el riego sigue la programación). Pruebas en la PC: `firmware/tests/rain_logic_invertido_test.cpp`
+  (22). Sigue pendiente la lluvia real en exterior.
 - Desplegar la función `deviceEvent` (plan Blaze) para que lleguen los avisos reales.
