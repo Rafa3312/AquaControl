@@ -38,10 +38,11 @@
 #include <time.h>
 // Sensor de humedad: false si no hay ninguno conectado (ver moisture.h).
 // Debe definirse antes de incluir moisture.h.
-// false si NO hay sensor de humedad conectado: la entrada flota y daría lecturas
-// inventadas. Con false la humedad sale "sin sensor" y el riego inteligente
-// riega lo programado y avisa (falla segura).
-#define MOISTURE_SENSOR_ENABLED false
+// false si NO hay ningún sensor de humedad conectado: la entrada flota y daría
+// lecturas inventadas. Con false la humedad sale "sin sensor" y el riego
+// inteligente riega lo programado y avisa (falla segura). Qué zonas tienen
+// sensor se indica en MOISTURE_ZONE_ENABLED (más abajo).
+#define MOISTURE_SENSOR_ENABLED true
 #include "smart_irrigation.h"   // incluye moisture.h
 // Sensor de lluvia: módulo de nivel de agua (S, +, -), da ~0 en seco y sube al
 // mojarse. Con un módulo YL-83 (AO alto en seco) pon false.
@@ -72,6 +73,14 @@
 const uint8_t ZONE_PINS[ZONE_COUNT]       = {23, 19};
 const uint8_t ZONE_SENSE_PINS[ZONE_COUNT] = {34, 35};
 const uint8_t MOISTURE_PINS[ZONE_COUNT]   = {32, 33};
+// true en las zonas que tienen sensor de humedad (HW-080). La zona 2 no lo
+// tiene: su entrada flotaría y daría una humedad inventada.
+const bool    MOISTURE_ZONE_ENABLED[ZONE_COUNT] = {true, false};
+// Lectura de la zona z (0-based): "sin sensor" si esa zona no lo tiene.
+inline MoistureReading moistureOfZone(uint8_t z) {
+  if (!MOISTURE_ZONE_ENABLED[z]) return MoistureReading{false, 0, 0};
+  return moistureRead(MOISTURE_PINS[z]);
+}
 #define MOISTURE_READ_MS   30000         // lectura periódica para /status
 // true solo si cada zona tiene sensor de retroalimentación conectado;
 // sin sensor, las entradas quedan flotando y se detectarían fallas falsas.
@@ -1038,11 +1047,19 @@ void checkSchedules() {
     Schedule& s=schedules[i];
     if (!s.active||!validZone(s.zone)) continue;
     ZoneState& zs=zones[s.zone-1];
-    if (zs.active||zs.pending||zs.hold.active) continue; // riega, espera absorción o lluvia
+    if (zs.active||zs.pending) continue; // riega o espera absorción
     if (!(s.days&(1<<dayBit))) continue;
     int schedMin=s.startHour*60+s.startMinute;
     if (!scheduleDue(nowSec,s.startHour,s.startMinute)) continue;   // nunca antes de su hora
     if (zs.lastFiredIdx==i&&zs.lastFiredMin==schedMin&&zs.lastFiredDate==today) continue;
+    if (zs.hold.active) {
+      // Un riego pospuesto por lluvia sigue esperando mientras llueva. Si ya no
+      // llueve, esta programación lo reemplaza y se decide con la humedad (antes
+      // se descartaba en silencio hasta el siguiente reintento, de 15 min).
+      if (rainNow()) continue;
+      zs.hold.active=false;
+      Serial.printf("[Lluvia] Zona %d: ya no llueve, la programacion #%d reemplaza al riego pospuesto\n",s.zone,i);
+    }
     zs.lastFiredIdx=i; zs.lastFiredMin=schedMin; zs.lastFiredDate=today;
     Serial.printf("[Scheduler] Programacion #%d disparada en zona %d (%02d:%02d:%02d)\n",i,s.zone,now.hour(),now.minute(),now.second());
     startScheduled(s.zone-1,s.durationMin);
@@ -1098,7 +1115,7 @@ void readMoisture(bool force) {
   static unsigned long last=0;
   if (!force&&millis()-last<MOISTURE_READ_MS) return;
   last=millis();
-  for (int z=0;z<ZONE_COUNT;z++) zones[z].moisture=moistureRead(MOISTURE_PINS[z]);
+  for (int z=0;z<ZONE_COUNT;z++) zones[z].moisture=moistureOfZone(z);
 }
 
 // Todo riego programado pasa por aquí. Si la zona se apagó hace menos de
@@ -1119,7 +1136,7 @@ void startScheduled(uint8_t z, uint16_t minutes) {
 // Monitor Serial con su motivo.
 void runSmart(uint8_t z, uint16_t minutes) {
   ZoneState& s=zones[z];
-  s.moisture=moistureRead(MOISTURE_PINS[z]);
+  s.moisture=moistureOfZone(z);
   SmartDecision d=smartDecide(s.smart,s.moisture,minutes);
   uint8_t pct=s.moisture.valid?s.moisture.percent:255;
 

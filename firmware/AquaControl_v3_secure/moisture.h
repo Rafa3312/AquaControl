@@ -1,15 +1,20 @@
 /**
  * ============================================================
- *  Sensor capacitivo de humedad del suelo  (Sprint 6, SB6-01)
+ *  Sensor de humedad del suelo  (Sprint 6, SB6-01)
  *  Lectura, calibración y filtrado.
  * ============================================================
  *
  *  Conexión (un sensor por zona, en pines del ADC1; el ADC2 no
  *  funciona cuando el WiFi está encendido):
- *    VCC -> 3V3   GND -> GND   AOUT -> GPIO32 (zona 1) / GPIO33 (zona 2)
+ *    VCC -> 3V3   GND -> GND   AO -> GPIO32 (zona 1) / GPIO33 (zona 2)
+ *    (DO, la salida digital del módulo, no se usa)
  *
- *  Calibración: el sensor capacitivo da una lectura MÁS ALTA
- *  cuanto MÁS SECO está el suelo.
+ *  Sensor usado: HW-080, sonda resistiva con módulo LM393. Medido en la
+ *  maceta (2026-12-08): al aire 4095, tierra seca 3777-3990, tierra húmeda
+ *  2820-2890, sumergido ~1700-2400.
+ *
+ *  Calibración: el sensor da una lectura MÁS ALTA cuanto MÁS SECO está
+ *  el suelo.
  *    MOISTURE_RAW_DRY  -> lectura con el sensor en suelo seco  (0 %)
  *    MOISTURE_RAW_WET  -> lectura con el sensor en suelo mojado (100 %)
  *  Para calibrar: ver el valor "raw" en GET /status (o en el
@@ -36,12 +41,12 @@
 #define MOISTURE_SENSOR_ENABLED true
 #endif
 
-#define MOISTURE_RAW_DRY          2900   // suelo seco    -> 0 %
-#define MOISTURE_RAW_WET          1250   // suelo mojado  -> 100 %
+#define MOISTURE_RAW_DRY          3900   // suelo seco    -> 0 %
+#define MOISTURE_RAW_WET          2100   // suelo mojado  -> 100 %
 #define MOISTURE_SAMPLES          10     // promedio de 10 muestras
 #define MOISTURE_SAMPLE_DELAY_MS  3
 #define MOISTURE_RAW_MIN          300    // menos: corto a GND
-#define MOISTURE_RAW_MAX          3800   // más: sensor desconectado
+#define MOISTURE_RAW_MAX          4090   // más: al aire o desconectado (la tierra seca llega a ~3990)
 
 struct MoistureReading {
   bool     valid;
