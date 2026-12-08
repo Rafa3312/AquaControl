@@ -78,10 +78,27 @@ demás en cualquier orden.
 | Reglas (CI) | Umbral de 10% a 90% en Firestore (18 pruebas) | ✅ |
 | Unitarias (CI) | Tabla de decisión con valores simulados (PR #18) | ✅ |
 | Compilación | Firmware v3.3 con `moisture.h` y `smart_irrigation.h` (90% de la flash) | ✅ |
-| Hardware | Suelo seco, húmedo y saturado con el sensor capacitivo | Pendiente |
+| Hardware | Suelo seco, húmedo y saturado con el sensor | Medido el 2026-12-08 con un HW-080 (sonda resistiva + LM393) en la zona 1; calibración abajo |
 
 ## Pendientes conocidos
 
 - Mientras no se cargue el firmware v3.3 la tarjeta muestra "Sin sensor conectado" y al
   guardar la configuración la app avisa que falta el firmware v3.3.
 - La función `deviceEvent` y las reglas siguen sin desplegarse (plan Blaze).
+
+## Calibración con el sensor real (2026-12-08)
+
+Sensor **HW-080** en la zona 1 (AO -> GPIO32; la zona 2 no tiene sensor y sale "Sin sensor",
+por `MOISTURE_ZONE_ENABLED` en el firmware). Lecturas del ADC medidas en la maceta:
+
+| Estado | Lectura |
+|---|---|
+| Al aire (fuera de la tierra) | 4095 |
+| Tierra seca | 3777-3990 |
+| Tierra húmeda | 2820-2890 |
+| Sumergido en agua | ~1700-2400 |
+
+Calibración: `MOISTURE_RAW_DRY = 3900` (0 %), `MOISTURE_RAW_WET = 2100` (100 %) y
+`MOISTURE_RAW_MAX = 4090`, de modo que el sensor al aire se toma como "sin lectura" y el
+riego sigue la programación. Con eso la tierra húmeda medida da ~59 %. El HW-080 es resistivo:
+se corroe si está siempre alimentado, algo aceptable para la demostración.
