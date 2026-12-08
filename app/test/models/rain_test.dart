@@ -47,13 +47,13 @@ void main() {
   });
 
   group('RainStatus.rawIsWet y rawIsValid', () {
-    test('CP-05 valor límite: igual a 2600 es mojado, 2601 es seco', () {
+    test('CP-05 valor límite: igual a 800 es mojado, 799 es seco', () {
       // Act / Assert
       expect(RainStatus.rawIsWet(RainStatus.wetRaw), isTrue);
-      expect(RainStatus.rawIsWet(RainStatus.wetRaw + 1), isFalse);
+      expect(RainStatus.rawIsWet(RainStatus.wetRaw - 1), isFalse);
     });
 
-    test('CP-06 valores límite del rango válido: 100 y 4090 son válidos', () {
+    test('CP-06 valores límite del rango válido: 0 y 4095 son válidos', () {
       // Act / Assert
       expect(RainStatus.rawIsValid(RainStatus.validMin), isTrue);
       expect(RainStatus.rawIsValid(RainStatus.validMax), isTrue);
@@ -61,9 +61,10 @@ void main() {
       expect(RainStatus.rawIsValid(RainStatus.validMax + 1), isFalse);
     });
 
-    test('CP-07 lectura 0 (desconectado con resistencia a GND) es inválida', () {
+    test('CP-07 lectura 0 (seco, o desconectado con resistencia a GND) es válida', () {
       // Act / Assert
-      expect(RainStatus.rawIsValid(0), isFalse);
+      expect(RainStatus.rawIsValid(0), isTrue);
+      expect(RainStatus.rawIsWet(0), isFalse);
     });
   });
 

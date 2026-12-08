@@ -10,12 +10,13 @@ enum RainVerdict { resume, wait, cancel }
 
 /// Estado del sensor de lluvia tal como lo reporta el ESP32 ("rain" en /status).
 class RainStatus {
-  /// Lectura igual o menor a este valor = mojado (calibrar en el firmware).
-  static const int wetRaw = 2600;
+  /// Lectura igual o mayor a este valor = mojado. El sensor es el módulo de
+  /// nivel de agua: da ~0 en seco y ~1500-1850 mojado (RAIN_WET_RAW en el firmware).
+  static const int wetRaw = 800;
 
-  /// Fuera de este rango el sensor está desconectado, en corto o sin señal.
-  static const int validMin = 100;
-  static const int validMax = 4090;
+  /// Rango del ADC de 12 bits; el 0 es una lectura válida (seco).
+  static const int validMin = 0;
+  static const int validMax = 4095;
 
   /// Reintento de un riego pospuesto y tiempo máximo de espera.
   static const Duration retryInterval = Duration(minutes: 15);
@@ -40,7 +41,7 @@ class RainStatus {
 
   static bool rawIsValid(int raw) => raw >= validMin && raw <= validMax;
 
-  static bool rawIsWet(int raw) => raw <= wetRaw;
+  static bool rawIsWet(int raw) => raw >= wetRaw;
 
   String get label {
     if (!valid) return 'Sensor sin lectura';

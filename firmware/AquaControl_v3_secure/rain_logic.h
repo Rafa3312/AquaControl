@@ -27,9 +27,24 @@
 #pragma once
 #include <stdint.h>
 
+// Polaridad del sensor. Debe definirse ANTES de incluir este archivo.
+//   false: módulo de lluvia YL-83 (AO alto en seco, baja al mojarse).
+//   true : módulo de nivel de agua de 3 pines (S, +, -): da ~0 en seco y sube
+//          al mojarse. Medido con el sensor real: seco 0-146, una gota o un
+//          rocío ~1500-1850.
+#ifndef RAIN_WET_IS_HIGH
+#define RAIN_WET_IS_HIGH false
+#endif
+
+#if RAIN_WET_IS_HIGH
+#define RAIN_WET_RAW          800    // lectura >= esto = mojado (calibrado)
+#define RAIN_VALID_MIN        0      // 0 es seco; un cable suelto con pull-down también
+#define RAIN_VALID_MAX        4095   // todo el rango del ADC es válido
+#else
 #define RAIN_WET_RAW          2600   // lectura <= esto = mojado (calibrar)
 #define RAIN_VALID_MIN        100    // menos: sensor en corto o con pull-down
 #define RAIN_VALID_MAX        4090   // más: sin señal (sensor desconectado)
+#endif
 #define RAIN_STABLE_COUNT     4      // lecturas seguidas para cambiar de estado
 #define RAIN_SAMPLE_MS        500    // 4 x 500 ms = 2 s hasta detectar (< 3 s)
 #define RAIN_OWN_IGNORE_MS    (5UL * 60UL * 1000UL)
@@ -59,13 +74,22 @@ inline bool rainRawValid(uint16_t raw) {
   return raw >= RAIN_VALID_MIN && raw <= RAIN_VALID_MAX;
 }
 
+// Si la lectura cuenta como mojado, según la polaridad del sensor.
+inline bool rainRawIsWet(uint16_t raw) {
+#if RAIN_WET_IS_HIGH
+  return raw >= RAIN_WET_RAW;
+#else
+  return raw <= RAIN_WET_RAW;
+#endif
+}
+
 // Antirrebote: solo cambia de estado tras RAIN_STABLE_COUNT lecturas iguales.
 // Una lectura inválida no cambia el estado; se reporta como falla.
 inline void rainFilterStep(RainFilter& f, uint16_t raw) {
   f.raw   = raw;
   f.valid = rainRawValid(raw);
   if (!f.valid) { f.wetRun = 0; f.dryRun = 0; return; }
-  if (raw <= RAIN_WET_RAW) {
+  if (rainRawIsWet(raw)) {
     if (f.wetRun < 255) f.wetRun++;
     f.dryRun = 0;
   } else {
