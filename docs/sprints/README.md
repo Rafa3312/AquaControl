@@ -54,9 +54,9 @@ documento de cada sprint cuando lo cierres.
 | 7 | Riego por condiciones climáticas | #11 sensor de lluvia | Terminado | [sprint-07](sprint-07.md) |
 | 8 | Historial y estadísticas | #14 historial, #16 consumo de agua | Terminado | [sprint-08](sprint-08.md) |
 | 9 | Confiabilidad ante fallas | #12 alertas de fallas, #13 modo offline | Terminado | [sprint-09](sprint-09.md) |
-| 10 | Uso compartido y cuenta | #15 preferencias, #17 compartir acceso, #19 respaldo | En curso | [sprint-10](sprint-10.md) |
-| 11 | Experiencia de usuario | #18 onboarding, pruebas de usabilidad | Pendiente | — |
-| 12 | Estabilización y entrega (RC) | Integración, regresión, UAT, manual | Pendiente | — |
+| 10 | Uso compartido y cuenta | #15 preferencias, #17 compartir acceso, #19 respaldo | Terminado | [sprint-10](sprint-10.md) |
+| 11 | Experiencia de usuario | #18 onboarding, pruebas de usabilidad | Parcial: el rediseño de la interfaz se hizo en la entrega final; onboarding y pruebas de usabilidad no se realizaron | [entrega-final](../entrega-final.md) |
+| 12 | Estabilización y entrega (RC) | Integración, regresión, UAT, manual | Terminado (release `v1.3.0`) | [entrega-final](../entrega-final.md), [guion de la demostración](../guion-demostracion.md) |
 
 ## Línea base importada
 
