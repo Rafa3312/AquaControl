@@ -1047,11 +1047,19 @@ void checkSchedules() {
     Schedule& s=schedules[i];
     if (!s.active||!validZone(s.zone)) continue;
     ZoneState& zs=zones[s.zone-1];
-    if (zs.active||zs.pending||zs.hold.active) continue; // riega, espera absorción o lluvia
+    if (zs.active||zs.pending) continue; // riega o espera absorción
     if (!(s.days&(1<<dayBit))) continue;
     int schedMin=s.startHour*60+s.startMinute;
     if (!scheduleDue(nowSec,s.startHour,s.startMinute)) continue;   // nunca antes de su hora
     if (zs.lastFiredIdx==i&&zs.lastFiredMin==schedMin&&zs.lastFiredDate==today) continue;
+    if (zs.hold.active) {
+      // Un riego pospuesto por lluvia sigue esperando mientras llueva. Si ya no
+      // llueve, esta programación lo reemplaza y se decide con la humedad (antes
+      // se descartaba en silencio hasta el siguiente reintento, de 15 min).
+      if (rainNow()) continue;
+      zs.hold.active=false;
+      Serial.printf("[Lluvia] Zona %d: ya no llueve, la programacion #%d reemplaza al riego pospuesto\n",s.zone,i);
+    }
     zs.lastFiredIdx=i; zs.lastFiredMin=schedMin; zs.lastFiredDate=today;
     Serial.printf("[Scheduler] Programacion #%d disparada en zona %d (%02d:%02d:%02d)\n",i,s.zone,now.hour(),now.minute(),now.second());
     startScheduled(s.zone-1,s.durationMin);
