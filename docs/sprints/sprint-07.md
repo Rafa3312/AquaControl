@@ -73,7 +73,7 @@ con valores simulados y tabla de prioridades (lluvia → humedad → programaci�
 | Unitarias (CI) | App: modelo de lluvia y `/status` (13) | ✅ |
 | Unitarias (CI) | Cloud Function: avisos de lluvia (17 en total) | ✅ |
 | Compilación | Firmware v3.4 para ESP32 (90.8% de la flash) | ✅ |
-| Hardware | Lluvia simulada con regadera | Pendiente |
+| Hardware | Lluvia simulada con atomizador (2026-12-08): el sensor marca lluvia y el riego programado se pospone | ✅ |
 | Hardware | **Lluvia real en exterior** | Pendiente: no llovió en la semana |
 
 ## Pendientes
