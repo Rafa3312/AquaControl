@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/device_provider.dart';
 import 'auth/login_screen.dart';
 import 'auth/device_setup_screen.dart';
 import 'main_screen.dart';
@@ -73,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen>
     Widget destination;
     if (!auth.isLoggedIn) {
       destination = const LoginScreen();
-    } else if (!auth.hasLinkedDevice) {
+    } else if (!auth.hasLinkedDevice && !context.read<DeviceProvider>().simulando) {
       destination = const DeviceSetupScreen(isOnboarding: true);
     } else {
       destination = const MainScreen();
@@ -99,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -112,17 +113,17 @@ class _SplashScreenState extends State<SplashScreen>
                   width: 110, height: 110,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                        colors: [AppTheme.accent, AppTheme.primary]),
+                    gradient: RadialGradient(
+                        colors: [context.colors.accent, context.colors.primary]),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primary.withOpacity(0.4),
+                        color: context.colors.primary.withOpacity(0.4),
                         blurRadius: 40, spreadRadius: 10,
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.water_drop_rounded,
-                      size: 56, color: Colors.white),
+                  child: Icon(Icons.water_drop_rounded,
+                      size: 56, color: context.colors.onPrimary),
                 ),
               ),
             ),
@@ -134,9 +135,9 @@ class _SplashScreenState extends State<SplashScreen>
                 position: _textSlide,
                 child: Column(
                   children: [
-                    const Text('AquaControl',
+                    Text('AquaControl',
                         style: TextStyle(
-                          color: AppTheme.textPrimary,
+                          color: context.colors.textPrimary,
                           fontSize: 34,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,
@@ -144,7 +145,7 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 6),
                     Text('Riego inteligente',
                         style: TextStyle(
-                          color: AppTheme.primary.withOpacity(0.85),
+                          color: context.colors.primary.withOpacity(0.85),
                           fontSize: 15,
                           letterSpacing: 1.5,
                         )),
@@ -162,7 +163,7 @@ class _SplashScreenState extends State<SplashScreen>
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
                   valueColor: AlwaysStoppedAnimation(
-                      AppTheme.primary.withOpacity(0.6)),
+                      context.colors.primary.withOpacity(0.6)),
                 ),
               ),
             ),

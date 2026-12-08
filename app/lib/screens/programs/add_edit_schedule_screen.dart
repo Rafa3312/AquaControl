@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
 import '../../models/schedule.dart';
+import '../../models/zone.dart';
+import '../../providers/irrigation_provider.dart';
 import '../../providers/schedule_provider.dart';
+import '../../providers/zone_provider.dart';
 
 class AddEditScheduleScreen extends StatefulWidget {
   final Schedule? existing;
@@ -17,6 +20,7 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
   List<int> _selectedDays = [];
   TimeOfDay _selectedTime = TimeOfDay.now();
   int _duration = 20; // minutos
+  int _zone = 1;
 
   bool _loading = false;
   bool get _isEditing => widget.existing != null;
@@ -35,6 +39,10 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
       _selectedDays = List.from(s.days);
       _selectedTime = TimeOfDay(hour: s.startHour, minute: s.startMinute);
       _duration = s.durationMinutes;
+      _zone = s.zone;
+    } else {
+      // Nueva programación: por defecto, la zona elegida en el Dashboard
+      _zone = context.read<IrrigationProvider>().selectedZone;
     }
   }
 
@@ -50,12 +58,12 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
       initialTime: _selectedTime,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: AppTheme.primary,
-            surface: AppTheme.bgCard,
-            onSurface: AppTheme.textPrimary,
+          colorScheme: ColorScheme.dark(
+            primary: context.colors.primary,
+            surface: context.colors.bgCard,
+            onSurface: context.colors.textPrimary,
           ),
-          dialogBackgroundColor: AppTheme.bgSecondary,
+          dialogBackgroundColor: context.colors.bgSecondary,
         ),
         child: child!,
       ),
@@ -83,6 +91,7 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
         startHour: _selectedTime.hour,
         startMinute: _selectedTime.minute,
         durationMinutes: _duration,
+        zone: _zone,
       );
       await provider.updateSchedule(updated);
     } else {
@@ -92,8 +101,14 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
         hour: _selectedTime.hour,
         minute: _selectedTime.minute,
         duration: _duration,
+        zone: _zone,
       );
       await provider.addSchedule(s);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Programación creada y activa. Las demás de esa zona quedaron apagadas.'),
+        ));
+      }
     }
 
     if (mounted) Navigator.pop(context);
@@ -121,9 +136,9 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.bgPrimary,
+      backgroundColor: context.colors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: AppTheme.bgPrimary,
+        backgroundColor: context.colors.bgPrimary,
         title: Text(_isEditing ? 'Editar programación' : 'Nueva programación'),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
@@ -132,9 +147,9 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
         actions: [
           TextButton(
             onPressed: _loading ? null : _save,
-            child: const Text('Guardar',
+            child: Text('Guardar',
                 style: TextStyle(
-                    color: AppTheme.primary, fontWeight: FontWeight.w700)),
+                    color: context.colors.primary, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -148,11 +163,21 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
             const SizedBox(height: 10),
             TextField(
               controller: _nameCtrl,
-              style: const TextStyle(color: AppTheme.textPrimary),
+              style: TextStyle(color: context.colors.textPrimary),
               decoration: const InputDecoration(
                 hintText: 'Ej: Riego matutino',
                 prefixIcon: Icon(Icons.label_outline_rounded),
               ),
+            ),
+
+            const SizedBox(height: 28),
+
+            // Zona (HU-7)
+            _sectionTitle('Zona de riego'),
+            const SizedBox(height: 12),
+            _ZonePicker(
+              selected: _zone,
+              onChanged: (z) => setState(() => _zone = z),
             ),
 
             const SizedBox(height: 28),
@@ -204,27 +229,27 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 20, vertical: 18),
                 decoration: BoxDecoration(
-                  color: AppTheme.bgCard,
+                  color: context.colors.bgCard,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.divider),
+                  border: Border.all(color: context.colors.divider),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.access_time_rounded,
-                        color: AppTheme.textSecondary, size: 20),
+                    Icon(Icons.access_time_rounded,
+                        color: context.colors.textSecondary, size: 20),
                     const SizedBox(width: 14),
                     Text(
                       _timeDisplay,
-                      style: const TextStyle(
-                        color: AppTheme.textPrimary,
+                      style: TextStyle(
+                        color: context.colors.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'monospace',
                       ),
                     ),
                     const Spacer(),
-                    const Icon(Icons.chevron_right_rounded,
-                        color: AppTheme.textMuted),
+                    Icon(Icons.chevron_right_rounded,
+                        color: context.colors.textMuted),
                   ],
                 ),
               ),
@@ -238,9 +263,9 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               decoration: BoxDecoration(
-                color: AppTheme.bgCard,
+                color: context.colors.bgCard,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.divider),
+                border: Border.all(color: context.colors.divider),
               ),
               child: Column(
                 children: [
@@ -249,8 +274,8 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
                     min: 5,
                     max: 120,
                     divisions: 23,
-                    activeColor: AppTheme.primary,
-                    inactiveColor: AppTheme.divider,
+                    activeColor: context.colors.primary,
+                    inactiveColor: context.colors.divider,
                     label: _durationDisplay,
                     onChanged: (v) =>
                         setState(() => _duration = v.round()),
@@ -259,13 +284,13 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text('5 min',
                             style: TextStyle(
-                                color: AppTheme.textMuted, fontSize: 11)),
+                                color: context.colors.textMuted, fontSize: 11)),
                         Text('2 horas',
                             style: TextStyle(
-                                color: AppTheme.textMuted, fontSize: 11)),
+                                color: context.colors.textMuted, fontSize: 11)),
                       ],
                     ),
                   ),
@@ -297,11 +322,11 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
               child: ElevatedButton(
                 onPressed: _loading ? null : _save,
                 child: _loading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2, color: context.colors.onPrimary),
                       )
                     : Text(_isEditing
                         ? 'Guardar cambios'
@@ -316,8 +341,8 @@ class _AddEditScheduleScreenState extends State<AddEditScheduleScreen> {
 
   Widget _sectionTitle(String text) => Text(
         text,
-        style: const TextStyle(
-          color: AppTheme.textSecondary,
+        style: TextStyle(
+          color: context.colors.textSecondary,
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
@@ -360,10 +385,10 @@ class _DaySelector extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isSelected
-                  ? AppTheme.primary
-                  : AppTheme.bgCard,
+                  ? context.colors.primary
+                  : context.colors.bgCard,
               border: Border.all(
-                color: isSelected ? AppTheme.primary : AppTheme.divider,
+                color: isSelected ? context.colors.primary : context.colors.divider,
                 width: 1.5,
               ),
             ),
@@ -372,8 +397,8 @@ class _DaySelector extends StatelessWidget {
                 _labels[i],
                 style: TextStyle(
                   color: isSelected
-                      ? Colors.white
-                      : AppTheme.textSecondary,
+                      ? context.colors.onPrimary
+                      : context.colors.textSecondary,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -407,22 +432,56 @@ class _QuickChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppTheme.primary.withOpacity(0.2)
-              : AppTheme.bgCard,
+              ? context.colors.primary.withOpacity(0.2)
+              : context.colors.bgCard,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? AppTheme.primary : AppTheme.divider,
+            color: selected ? context.colors.primary : context.colors.divider,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? AppTheme.primary : AppTheme.textSecondary,
+            color: selected ? context.colors.primary : context.colors.textSecondary,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
           ),
         ),
       ),
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Selector de zona
+// ══════════════════════════════════════════════════════════════════════════════
+class _ZonePicker extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  const _ZonePicker({required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final names = context.watch<ZoneProvider>();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final id in Zones.ids)
+          ChoiceChip(
+            label: Text(names.nameOf(id)),
+            selected: selected == id,
+            onSelected: (_) => onChanged(id),
+            selectedColor: context.colors.primary.withValues(alpha: 0.25),
+            backgroundColor: context.colors.bgCard,
+            side: BorderSide(color: selected == id ? context.colors.primary : context.colors.divider),
+            labelStyle: TextStyle(
+              color: selected == id ? context.colors.primary : context.colors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+      ],
     );
   }
 }

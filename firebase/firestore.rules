@@ -1,0 +1,180 @@
+rules_version = '2';
+
+// Reglas de seguridad de AquaControl (Sprints 5, 6, 8, 9 y 10).
+// Principio: cada usuario solo accede a sus propios datos (mínimo privilegio)
+// y la app no es frontera de confianza: aquí se valida el formato de lo que escribe.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Correo verificado: sin esto cualquiera podría registrarse con el correo de
+    // otra persona y aceptar la invitación que le mandaron.
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Invitado con acceso activo al programador de [owner] (Sprint 10, HU-17).
+    function isActiveGuest(owner) {
+      return verifiedEmail()
+        && exists(/databases/$(database)/documents/users/$(owner)/shares/$(myEmail()))
+        && get(/databases/$(database)/documents/users/$(owner)/shares/$(myEmail())).data.status == 'active';
+    }
+
+    function hasConsent(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.notificationsEnabled == true;
+    }
+
+    // Vinculación con el ESP32 (token del dispositivo)
+    match /devices/{uid} {
+      // El invitado lee el token del dueño mientras su acceso esté activo; al
+      // revocarlo deja de poder leerlo y, además, el dueño cambia la clave.
+      allow read: if isOwner(uid) || isActiveGuest(uid);
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 32;
+    }
+
+    // Estado de conexión del programador (Sprint 9): lo escribe la Cloud
+    // Function con cada latido; el dueño solo lo lee. El límite de frecuencia
+    // de las alertas (users/{uid}/alertState) no tiene reglas: solo el servidor.
+    match /deviceStatus/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if false;
+      allow delete: if isOwner(uid); // "Mis datos": eliminar la cuenta
+    }
+
+    // Invitaciones de acceso compartido vistas por el invitado: busca las suyas
+    // (por su correo verificado) en todas las cuentas, sin leer nada más.
+    match /{path=**}/shares/{email} {
+      allow read: if verifiedEmail() && resource.data.email == myEmail();
+    }
+
+    match /users/{uid} {
+      // Preferencias y consentimiento de notificaciones
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['notificationsEnabled', 'consentAt', 'updatedAt'])
+        && request.resource.data.notificationsEnabled is bool;
+      allow delete: if isOwner(uid);
+
+      // Cada zona de riego (solo existen la 1 y la 2): su nombre (Sprint 5), su
+      // riego inteligente (Sprint 6) y su caudal en L/min para estimar el
+      // consumo (Sprint 8). El umbral usa el mismo rango que la app y el
+      // firmware: 10% a 90%; el caudal, de 1 a 30 L/min.
+      match /zones/{zoneId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && zoneId in ['1', '2']
+          && request.resource.data.keys().hasOnly(['name', 'updatedAt', 'smartEnabled', 'threshold', 'flowLpm'])
+          && (!('name' in request.resource.data)
+              || (request.resource.data.name is string
+                  && request.resource.data.name.size() > 0
+                  && request.resource.data.name.size() <= 30))
+          && (!('smartEnabled' in request.resource.data)
+              || request.resource.data.smartEnabled is bool)
+          && (!('threshold' in request.resource.data)
+              || (request.resource.data.threshold is int
+                  && request.resource.data.threshold >= 10
+                  && request.resource.data.threshold <= 90))
+          && (!('flowLpm' in request.resource.data)
+              || (request.resource.data.flowLpm is number
+                  && request.resource.data.flowLpm >= 1
+                  && request.resource.data.flowLpm <= 30));
+      }
+
+      // Tokens FCM: solo con consentimiento previo del usuario
+      match /fcmTokens/{token} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasConsent(uid)
+          && request.resource.data.keys().hasOnly(['platform', 'createdAt'])
+          && request.resource.data.platform in ['android', 'ios'];
+      }
+
+      // Historial de riegos y resúmenes diarios (Sprint 8): solo los escribe la
+      // Cloud Function deviceHistory (Admin SDK). El dueño los lee; no puede
+      // crearlos ni alterarlos, así que nadie falsea su consumo. Los registros
+      // caducan a los 12 meses con la política TTL del campo expireAt.
+      // Crear y cambiar sigue siendo solo de la función; el dueño sí puede borrar
+      // (eliminar su cuenta en "Mis datos", Sprint 10).
+      match /history/{recordId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+      }
+
+      match /dailyStats/{date} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+      }
+
+      // Límite de frecuencia de alertas: solo el servidor lo lee y escribe; el
+      // dueño puede borrarlo al eliminar su cuenta.
+      match /alertState/{key} {
+        allow delete: if isOwner(uid);
+      }
+
+      // Acceso compartido (Sprint 10, HU-17). El dueño invita (pendiente) y
+      // revoca; el invitado, con correo verificado, solo acepta su invitación
+      // (pendiente → activa) o la deja. El invitado únicamente controla el
+      // programador (lee devices/{dueño}); no lee nada más de la cuenta.
+      match /shares/{email} {
+        allow read: if isOwner(uid) || (verifiedEmail() && email == myEmail());
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['email', 'status', 'role', 'ownerName', 'invitedAt'])
+          && request.resource.data.email == email
+          && email == email.lower()
+          && request.resource.data.status == 'pending'
+          && request.resource.data.role == 'control'
+          && request.resource.data.email != myEmail();
+        allow update: if verifiedEmail()
+          && email == myEmail()
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt', 'guestUid'])
+          && request.resource.data.status == 'active'
+          && request.resource.data.guestUid == request.auth.uid;
+        allow delete: if isOwner(uid) || (verifiedEmail() && email == myEmail());
+      }
+
+      // Respaldos de la configuración (Sprint 10, HU-19): se crean y se borran
+      // (se guardan los últimos 5), nunca se editan.
+      match /backups/{backupId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['schemaVersion', 'createdAt', 'schedules', 'zones', 'preferences'])
+          && request.resource.data.schemaVersion is int
+          && request.resource.data.schemaVersion >= 1
+          && request.resource.data.schemaVersion <= 2
+          && request.resource.data.schedules is list
+          && request.resource.data.schedules.size() <= 10
+          && request.resource.data.zones is list
+          && request.resource.data.zones.size() <= 2
+          && request.resource.data.preferences is map;
+        allow update: if false;
+      }
+
+      // Avisos y alertas: solo los crea la Cloud Function (Admin SDK). El dueño
+      // puede marcar una alerta como resuelta (Sprint 9) y nada más: solo
+      // cambian "resolved" y "resolvedAt".
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if false;
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved', 'resolvedAt'])
+          && request.resource.data.resolved is bool;
+      }
+    }
+  }
+}
